@@ -55,6 +55,7 @@ class PlaybackCoverageTest {
     @Test fun seekPastHoleCanReachEndWithoutClaimingFullDownload() {
         val forward = PlaybackCoverage.measure(movie, 100, 400) { it >= 4 }!!
         assertTrue(forward.toEnd)
+        assertFalse(forward.complete)
         assertEquals(600, forward.permille)
         assertEquals(60_000L, forward.aheadMs(PlaybackTransport.FilmClock(40_000, 100_000), 14_000))
         val back = PlaybackCoverage.measure(movie, 100, 200) { it >= 4 }!!
@@ -65,6 +66,9 @@ class PlaybackCoverageTest {
     @Test fun partialFirstAndLastPiecesOfOneEpisodeExcludeItsNeighbours() {
         val episode = listOf(PlaybackChain.Slice(3, "episode", 214L, 0, 375))
         val sample = PlaybackCoverage.measure(episode, 100, 15) { it != 4 }!!
+        assertFalse(sample.complete)
+        val local = PlaybackCoverage.measure(episode, 100, 15) { it in 3..5 }!!
+        assertTrue(local.complete)
         assertEquals(114L, sample.verified)
         assertEquals(10L, sample.contiguous)
         assertEquals(532, sample.permille)

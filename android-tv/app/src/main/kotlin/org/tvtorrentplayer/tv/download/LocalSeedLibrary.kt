@@ -51,7 +51,7 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
     private class Pool(val session: SessionManager, val network: PhysicalNetworkBinder)
     private val pools = mutableMapOf<Int, Pool>()
     private val owners = mutableMapOf<LibraryKey, SessionManager>()
-    private val inPlayer = mutableSetOf<LibraryKey>()
+    private val inPlayer = mutableMapOf<LibraryKey, LibraryPlayback>()
     @Volatile private var entries: List<LibraryEntry> = readCatalog()
     private val resumes = LibraryResume(File(appContext.noBackupFilesDir, "torrent-resume"), scope) { key ->
         entries.firstOrNull { it.key == key }
@@ -155,7 +155,7 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
     fun playableLocal(infoHash: String, fileIndex: Int): SavedLocalFile? = synchronized(lock) {
         val entry = forPlayback(infoHash, fileIndex) ?: return null
         val file = entry.selected(fileIndex) ?: return null
-        if (isPartial(file) || file.partBytes > 0L) return null
+        if (file.partial || file.partBytes > 0L) return null
         val h = owners[entry.key]?.let { findHandle(it, entry.key) } ?: return null
         if (!h.isValid) return null
         val status = h.status(true)
@@ -183,26 +183,32 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
         val source = runCatching { TorrentInfo(File(entry.torrentPath).readBytes()) }.getOrNull()
             ?.takeIf { it.infoHashV1().toString().equals(hash, true) }
 
+        fun current() = entries.firstOrNull { it.key == key && !it.deletionPending && file in it.files }
+
         synchronized(lock) {
-            if (cancelled() || entry !in entries) return null
+            if (cancelled()) return null
+            val latest = current() ?: return null
             if (key in retiring) throw java.io.IOException("Download still closing")
-            val running = ensureSession(entry.files.any(::isPartial), key) ?: return null
+            val running = ensureSession(latest.files.any(LibraryFile::partial), key) ?: return null
             if (findHandle(running, key) == null) {
-                if (source == null || !addToSession(source, save, entry.files)) return null
+                if (source == null || !addToSession(source, save, latest.files)) return null
             }
         }
         repeat(100) {
             synchronized(lock) {
-                if (cancelled() || entry !in entries) return null
+                if (cancelled()) return null
+                val latest = current() ?: return null
                 val handle = owners[key]?.let { findHandle(it, key) }
                 if (handle != null && handle.isValid) {
                     handle.queuePositionTop()
                     handle.unsetFlags(TorrentFlags.AUTO_MANAGED)
                     handle.resume()
-                    inPlayer.add(key)
+                    val loan = LibraryPlayback(save, file.partial, file.storeBytes, file.index,
+                        handle, file.partBytes, source, latest.files)
+                    inPlayer[key] = loan
                     if (throttled.remove(key)) handle.setDownloadLimit(0)
                     prioritizePlayback()
-                    return LibraryPlayback(save, isPartial(file), file.storeBytes, file.index, handle, file.partBytes, source)
+                    return loan
                 }
             }
             kotlinx.coroutines.delay(50)
@@ -213,7 +219,7 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
     fun reattach(infoHash: String, fileIndex: Int, playByte: Long) {
         val hash = infoHash.lowercase()
         synchronized(lock) {
-            val key = inPlayer.firstOrNull { it.hash == hash } ?: return
+            val key = inPlayer.keys.firstOrNull { it.hash == hash } ?: return
             val entry = entries.firstOrNull { it.key == key } ?: return
             inPlayer.remove(key)
             streamActive = false
@@ -242,7 +248,7 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
             if (handle != null && handle.isValid) {
                 handle.setDownloadLimit(0)
                 applyPiecePlan(handle, info, updated.files)
-                if (updated.files.any(::isPartial)) handle.forceRecheck()
+                if (updated.files.any(LibraryFile::partial)) handle.forceRecheck()
                 handle.setFlags(TorrentFlags.AUTO_MANAGED)
                 handle.resume()
             } else addToSession(info, File(updated.savePath), updated.files)
@@ -354,7 +360,7 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
         return synchronized(lock) {
             val source = File(home, "source.torrent")
             val previous = entries.firstOrNull { it.key == key }
-            if (key in inPlayer || key in retiring || previous?.deletionPending == true) return false
+            if (key in retiring || previous?.deletionPending == true) return false
             val occupied = entries.filterNot { it.key == key }.savedIndexes(hash)
             if (files.any { it.index in occupied }) return false
             if (!save.isDirectory && !save.mkdirs()) return false
@@ -372,16 +378,18 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
             )
             val saveDir = File(entry.savePath)
             saveDir.mkdirs()
-            if (!addToSession(info, saveDir, entry.files)) {
-                false
-            } else {
-                entries = entries.filterNot { it.key == key } + entry
-                writeCatalog()
-                LibraryService.keepRunning(appContext)
-                val prefix = entry.files.count { isPartial(it) }
-                diagnostic { Log.i(TAG, "Library saved, files=${entry.files.size}") }
-                true
-            }
+            val loan = inPlayer[key]
+            if (loan != null) {
+
+                if (!loan.handle.isValid || !loan.files.canExtendDuringPlayback(merged)) return false
+            } else if (!addToSession(info, saveDir, entry.files)) return false
+            val updated = entries.filterNot { it.key == key } + entry
+            writeCatalog(updated)
+            entries = updated
+            loan?.files = merged
+            LibraryService.keepRunning(appContext)
+            diagnostic { Log.i(TAG, "Library saved, files=${entry.files.size}") }
+            true
         }
     }
 
@@ -519,7 +527,7 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
     }
 
     private fun addToSession(info: TorrentInfo, saveDir: File, files: List<LibraryFile>): Boolean {
-        val rolling = files.any(::isPartial)
+        val rolling = files.any(LibraryFile::partial)
         val key = LibraryKey(info.infoHashV1().toString().lowercase(), saveDir.absolutePath)
         if (key in retiring) return false
         val running = ensureSession(rolling, key) ?: return false
@@ -537,8 +545,11 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
         }
         val existing = findHandle(running, key)
         if (existing != null && existing.isValid) {
+            val wasFinished = existing.status(true).isFinished
             applyPiecePlan(existing, info, files)
             existing.resume()
+
+            if (wasFinished) existing.forceReannounce()
             return true
         }
         return try {
@@ -621,6 +632,11 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
         }
         pack.setEnableDht(true)
         pack.setEnableLsd(true)
+
+        pack.setBoolean(settings_pack.bool_types.close_redundant_connections.swigValue(), false)
+        pack.setInteger(settings_pack.int_types.min_reconnect_time.swigValue(), 5)
+
+        pack.setInteger(settings_pack.int_types.inactivity_timeout.swigValue(), 30)
         pack.activeSeeds(8)
         pack.activeDownloads(2)
         pack.connectionsLimit(56)
@@ -719,33 +735,10 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
     private fun applyPiecePlan(handle: TorrentHandle, info: TorrentInfo, files: List<LibraryFile>) {
         val storage = info.files()
         val partBytes = files.firstOrNull()?.partBytes ?: 0L
-        val filePriorities = TorrentParts.priorities(info, files.map { it.index }, partBytes)
-        TorrentSelection.update(handle, filePriorities)
+        val selection = DownloadSelection(files)
+        TorrentSelection.update(handle, TorrentParts.priorities(info, selection.indexes, partBytes))
         val pieceLength = info.pieceLength()
-
-        val pieces = Priority.array(Priority.IGNORE, info.numPieces())
-        for (file in files) {
-            if (file.index < 0 || file.index >= storage.numFiles()) continue
-            val size = storage.fileSize(file.index)
-            val offset = storage.fileOffset(file.index)
-            if (pieceLength <= 0 || size <= 0L) continue
-            val wanted = if (!isPartial(file)) {
-                val first = (offset / pieceLength).toInt()
-                val last = ((offset + size - 1) / pieceLength).toInt()
-                (first..last).toList()
-            } else {
-                PlaybackDownload.prefixPieces(
-                    fileOffset = offset,
-                    fileSize = size,
-                    pieceLength = pieceLength,
-                    resumeByte = file.resumeByte,
-                    storeBytes = file.storeBytes,
-                ).toList()
-            }
-            for (piece in wanted) {
-                if (piece in pieces.indices) pieces[piece] = Priority.NORMAL
-            }
-        }
+        val pieces = selection.priorities(info)
         handle.clearPieceDeadlines()
         handle.prioritizePieces(pieces)
         handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
@@ -767,10 +760,10 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
 
     private fun slideResume(files: List<LibraryFile>, fileIndex: Int, playByte: Long): List<LibraryFile> {
         if (playByte <= 0L) return files
-        val partials = files.filter { isPartial(it) }
+        val partials = files.filter(LibraryFile::partial)
         return files.map { file ->
             val hit = when {
-                !isPartial(file) -> false
+                !file.partial -> false
                 file.index == fileIndex -> true
                 fileIndex < 0 && partials.size == 1 && partials[0].index == file.index -> true
                 else -> false
@@ -778,9 +771,6 @@ class LocalSeedLibrary(context: Context, private val scope: kotlinx.coroutines.C
             if (hit) file.copy(resumeByte = playByte.coerceAtMost((file.sizeBytes - 1).coerceAtLeast(0L))) else file
         }
     }
-
-    private fun isPartial(file: LibraryFile): Boolean =
-        file.sizeBytes > 0L && file.storeBytes in 1 until file.sizeBytes
 
     private fun isPlayable(path: String): Boolean =
         TorrentFileSelector.isVideoPath(path) && !TorrentFileSelector.isSamplePath(path)
@@ -815,21 +805,26 @@ data class LibraryFile(
     val partBytes: Long = 0L,
     val firstPart: Int = index,
 ) {
+    internal val partial: Boolean get() = storeBytes in 1 until sizeBytes
+
     fun verifiedBytes(progress: LongArray): Long {
         val count = TorrentParts.count(sizeBytes, partBytes)
         return (firstPart until firstPart + count).sumOf { progress.getOrNull(it) ?: 0L }
     }
 }
 
-data class LibraryPlayback(
+class LibraryPlayback(
     val saveDir: File,
     val partial: Boolean,
     val storeBytes: Long,
     val index: Int,
     val handle: TorrentHandle,
-    val partBytes: Long = 0L,
-    val original: TorrentInfo? = null,
-)
+    val partBytes: Long,
+    val original: TorrentInfo?,
+    files: List<LibraryFile>,
+) {
+    @Volatile internal var files: List<LibraryFile> = files
+}
 
 @Serializable
 data class LibraryEntry(

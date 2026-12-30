@@ -45,6 +45,7 @@ class TorrentPlaybackCoordinator(
     private var lastPositionMs = -1L
     private var peerLogTick = 0
     private var restoredRates = false
+    private var titleComplete = false
     private var currentDownloadLimit = 0
     var transportVisible = false
     var viewerPaused = false
@@ -148,12 +149,19 @@ class TorrentPlaybackCoordinator(
         val duration = if (session.playChain.size == 1) player?.duration ?: 0L else 0L
         val revision = positionRevision
         val measureCoverage = transportVisible && player != null
+        val shared = session.keepWholeFile && session.selection.hasBackground
+        var finished = false
         var coverage: PlaybackCoverage? = null
 
         val status = kotlinx.coroutines.withContext(Dispatchers.IO) {
             if (!handle.isValid) return@withContext null
             val status = initial ?: runCatching { session.refreshStatus() }.getOrNull() ?: return@withContext null
             if (!status.checking() && isActive) {
+
+                val showCoverage = measureCoverage && session.seekLockByte < 0 && session.ignoreReadPast < 0
+                val title = if (showCoverage || (shared && !titleComplete)) engine.playbackCoverage(session, status) else null
+                if (showCoverage) coverage = title
+                finished = if (shared) titleComplete || title?.complete == true else status.isFinished
                 val cursor = PlaybackWindowAnchor.reserveFrom(
                     session.mediaReadByte, session.playbackByte, session.playbackLength(),
                 )
@@ -171,10 +179,6 @@ class TorrentPlaybackCoordinator(
                     currentDownloadLimit = limit
                     diagnostic { Log.i(TAG, "playback download limit=$limit diskAhead=$available") }
                 }
-
-                if (measureCoverage && session.seekLockByte < 0 && session.ignoreReadPast < 0) {
-                    coverage = engine.playbackCoverage(session, status)
-                }
             }
             status
         } ?: return
@@ -185,6 +189,7 @@ class TorrentPlaybackCoordinator(
             return
         }
         if (status.checking()) {
+            titleComplete = false
             if (_chip.value.coverage != null) invalidateCoverage()
             noPeersSince = null
             slowSince = null
@@ -196,11 +201,12 @@ class TorrentPlaybackCoordinator(
             ))
             return
         }
-        if (session.keepWholeFile && status.isFinished && !restoredRates && !session.urgentOnly) {
+        titleComplete = session.keepWholeFile && finished && !session.urgentOnly
+        if (titleComplete && !restoredRates) {
             restoredRates = true
             scope.launch(Dispatchers.IO) { engine.restoreBackgroundRates() }
         }
-        val downRate = status.downloadPayloadRate().toLong()
+        val downRate = if (shared && titleComplete) 0L else status.downloadPayloadRate().toLong()
         pushRate(downRate)
         val peers = status.numPeers()
         peerLogTick++
@@ -240,7 +246,7 @@ class TorrentPlaybackCoordinator(
         val waitingForDisk = viewerPaused || (p?.playWhenReady == false &&
             p.playbackState == Player.STATE_READY && bufferAhead >= PlaybackTuning.START_BUFFER_SECONDS * 1000L)
         val waitingForPeers = PlaybackProgress.waitingForPeers(
-            peers = peers, advancing = positionAdvanced, finished = status.isFinished,
+            peers = peers, advancing = positionAdvanced, finished = finished,
             paused = waitingForDisk, ended = p?.playbackState == Player.STATE_ENDED,
         )
 
@@ -253,7 +259,7 @@ class TorrentPlaybackCoordinator(
         }
         if (waitingForPeers && noPeersSince == null) noPeersSince = now
         val noPeersLongEnough = noPeersSince?.let { now - it >= PlaybackTuning.STALL_NO_PEERS_MS } == true
-        if (playingThrough || !isSlowRate(downRate) || status.isFinished || waitingForDisk || peers == 0 || p?.playbackState == Player.STATE_ENDED) {
+        if (playingThrough || !isSlowRate(downRate) || finished || waitingForDisk || peers == 0 || p?.playbackState == Player.STATE_ENDED) {
             slowSince = null
             if (activeStallPanel is PlaybackPanel.SlowDownload) {
                 activeStallPanel = PlaybackPanel.None
@@ -261,11 +267,11 @@ class TorrentPlaybackCoordinator(
             }
         }
 
-        val slowLongEnough = !inWarmup && !waitingForDisk && !status.isFinished && peers > 0 && p?.playbackState != Player.STATE_ENDED &&
+        val slowLongEnough = !inWarmup && !waitingForDisk && !finished && peers > 0 && p?.playbackState != Player.STATE_ENDED &&
             !playingThrough && isSlow(downRate, now)
 
         val label = when {
-            p?.playbackState == Player.STATE_ENDED || (session.keepWholeFile && status.isFinished) -> TorrentPlaybackLabel.Completed
+            p?.playbackState == Player.STATE_ENDED || titleComplete -> TorrentPlaybackLabel.Completed
             !playingThrough && !inWarmup && !waitingForDisk && noPeersLongEnough -> {
                 emitStallPanel(PlaybackPanel.NoPeers)
                 TorrentPlaybackLabel.StalledNoPeers
@@ -359,7 +365,7 @@ class TorrentPlaybackCoordinator(
     fun diskWaitSeconds(positionMs: Long, durationMs: Long): Long {
         if (durationMs <= 0L || positionMs >= durationMs || session.playChain.size > 1) return 0
         val status = session.publishedStatus ?: return 0
-        if (status.isFinished || status.numPeers() == 0) return 0
+        if (titleComplete || status.isFinished || status.numPeers() == 0) return 0
         val size = session.playbackLength()
         val position = PlaybackWindowAnchor.reserveFrom(
             session.mediaReadByte, session.playbackByte, size,

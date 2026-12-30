@@ -8,6 +8,7 @@ data class PlaybackCoverage(
 ) {
 
     val permille: Int get() = PlaybackTransport.progressPermille(verified, size)
+    val complete: Boolean get() = size > 0L && verified == size
     val toEnd: Boolean get() = contiguous == size - readCursor
 
     fun aheadMs(clock: PlaybackTransport.FilmClock, queuedMs: Long): Long? {

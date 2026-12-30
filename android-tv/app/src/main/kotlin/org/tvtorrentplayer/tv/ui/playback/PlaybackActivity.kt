@@ -514,22 +514,12 @@ class PlaybackActivity : FragmentActivity() {
             keptDownloadFileIndex = handoff.index
             diagnostic { Log.i(TAG, "using live download index=${handoff.index} partial=${handoff.partial}") }
         }
-        val prefetchAhead = if (handoff?.partial == true) {
-            PlaybackDownload.aheadBytes(handoff.storeBytes)
-        } else {
-            0L
-        }
         val torrentSession = withContext(Dispatchers.IO) {
             engine.addMagnet(
                 magnetUri,
                 torrentBase64,
-                handoff?.index ?: fileIndex,
-                existingHandle = handoff?.handle,
-                existingInfo = handoff?.original,
-                existingPartBytes = handoff?.partBytes ?: 0L,
-                saveDirectory = handoff?.saveDir,
-                userDownload = handoff != null,
-                prefetchAheadBytes = prefetchAhead,
+                fileIndex,
+                download = handoff,
                 startByte = { size, count ->
                     PlaybackByteOffset.resumeWindowByte(
                         PlaybackChain.resumePositionMs(count, resumePositionMs), size, member, resumePlaybackByte,

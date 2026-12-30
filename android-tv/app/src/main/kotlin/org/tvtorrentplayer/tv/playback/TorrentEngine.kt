@@ -5,6 +5,9 @@ import android.content.Context
 import android.os.StatFs
 import org.tvtorrentplayer.tv.TvApplication
 import org.tvtorrentplayer.tv.download.DeviceVolumes
+import org.tvtorrentplayer.tv.download.DownloadSelection
+import org.tvtorrentplayer.tv.download.LibraryPlayback
+import org.tvtorrentplayer.tv.download.PlaybackDownload
 import org.tvtorrentplayer.tv.download.TorrentParts
 import org.tvtorrentplayer.tv.download.TorrentSelection
 import org.tvtorrentplayer.tv.series.InfoHashHex
@@ -119,12 +122,7 @@ class TorrentEngine(context: Context) {
         magnetUri: String,
         torrentBase64: String? = null,
         fileIndex: Int = -1,
-        saveDirectory: File? = null,
-        existingHandle: TorrentHandle? = null,
-        existingInfo: TorrentInfo? = null,
-        existingPartBytes: Long = 0L,
-        userDownload: Boolean = false,
-        prefetchAheadBytes: Long = 0L,
+        download: LibraryPlayback? = null,
         startByte: (Long, Int) -> Long = { _, _ -> 0L },
     ): TorrentPlaySession =
         withContext(Dispatchers.IO) {
@@ -132,6 +130,7 @@ class TorrentEngine(context: Context) {
                 throw IllegalStateException("Another playback torrent is already active")
             }
 
+            val existingHandle = download?.handle
             val root = if (existingHandle == null) StorageGuard.playbackRoot(appContext) else null
             val usb = root != null && root != appContext.filesDir
             val original = when {
@@ -148,8 +147,7 @@ class TorrentEngine(context: Context) {
             }
             val knownChain = original?.let { playChain(it, fileIndex) }
 
-            val dest = if (existingHandle != null) requireNotNull(saveDirectory)
-                else claimEmptyCache(requireNotNull(root))
+            val dest = download?.saveDir ?: claimEmptyCache(requireNotNull(root))
             val usbPlan = if (usb) {
                 if (original == null || knownChain == null) throw MissingTorrentMetadata()
                 val v2 = original.swig().v2()
@@ -161,7 +159,7 @@ class TorrentEngine(context: Context) {
                     layout, v2, original.pieceLength(), original.totalSize(),
                 )
             } else null
-            val partBytes = usbPlan?.partBytes ?: existingPartBytes
+            val partBytes = usbPlan?.partBytes ?: download?.partBytes ?: 0L
             val usbAhead = usbPlan?.windowAhead ?: 0L
             startSession(existingHandle != null, rollingUsb = usbAhead > 0L)
             diagnostic { Log.i(TAG, "media storage=${if (existingHandle != null) "saved" else if (usb) "usb" else "tv"} partBytes=$partBytes") }
@@ -182,26 +180,26 @@ class TorrentEngine(context: Context) {
 
                 if (existingHandle == null) activeHandle.set(handle)
                 handle.setFlags(TorrentFlags.SEQUENTIAL_DOWNLOAD)
-                val info = existingInfo ?: original ?: waitForMetadata(handle).let { live ->
+                val info = download?.original ?: original ?: waitForMetadata(handle).let { live ->
                     if (partBytes > 0L) TorrentInfo(live.bencode()) else live
                 }
-                val chain = knownChain ?: playChain(info, fileIndex)
+                val chain = knownChain ?: playChain(info, download?.index ?: fileIndex)
                 diagnostic {
                     Log.i(
                         TAG,
                         "play chain n=${chain.size} bytes=${chain.sumOf { it.size }} head=${chain.first().path}",
                     )
                 }
+                val session = TorrentPlaySession(handle, info, chain.first(), dest, chain, partBytes, download)
                 if (original == null) {
-                    TorrentSelection.update(handle, TorrentParts.priorities(info, chain.map { it.index }, partBytes))
+                    TorrentSelection.update(handle, TorrentParts.priorities(info, session.selection.indexes, partBytes))
                 }
-                val session = TorrentPlaySession(handle, info, chain.first(), dest, chain, partBytes)
                 session.onRemovableStorage = usb || runCatching {
                     android.os.Environment.isExternalStorageRemovable(dest)
                 }.getOrDefault(false)
-                session.keepDownload = userDownload
-                session.cappedDownload = prefetchAheadBytes > 0L
-                session.prefetchAheadBytes = prefetchAheadBytes.coerceAtLeast(0L)
+                if (download?.partial == true) {
+                    session.prefetchAheadBytes = PlaybackDownload.aheadBytes(download.storeBytes)
+                }
                 applyCachePlan(session, session.playbackLength(), usbAhead)
                 if (!session.keepWholeFile && usbAhead == 0L) {
                     session.aheadBytes = PlaybackWindow.fitAhead(session.aheadBytes, info.pieceLength())
@@ -278,9 +276,20 @@ class TorrentEngine(context: Context) {
         }
     }
 
-    private fun applyPlaybackWindowBody(session: TorrentPlaySession, byteOffset: Long) {
+    private fun applyPlaybackWindowBody(
+        session: TorrentPlaySession,
+        byteOffset: Long,
+        subtitle: Int? = session.selection.subtitle,
+    ) {
         val handle = session.handle
         val info = session.torrentInfo
+        val saved = session.download?.files.orEmpty()
+        val extended = saved !== session.selection.saved
+        if (extended || subtitle != session.selection.subtitle) {
+            val selection = DownloadSelection(saved, session.selection.playing, subtitle)
+            TorrentSelection.update(handle, TorrentParts.priorities(info, selection.indexes, session.partBytes))
+            session.selection = selection
+        }
         val slices = chainSlices(session)
         val pieceLength = info.pieceLength()
         val logicalSize = PlaybackChain.logicalSize(slices)
@@ -297,7 +306,8 @@ class TorrentEngine(context: Context) {
             keepBehindBytes = behind,
             edgeBytes = edge,
         )
-        val priorities = Priority.array(Priority.IGNORE, info.numPieces())
+
+        val priorities = session.selection.priorities(info)
         val center = pieceAt(session, playByte)
 
         fun atEdge(piece: Int) = PlaybackChain.isEdgePiece(piece, slices, pieceLength, edge)
@@ -354,7 +364,7 @@ class TorrentEngine(context: Context) {
         }
         val state = snapshot.state()
         if ((state == TorrentStatus.State.FINISHED || state == TorrentStatus.State.SEEDING) &&
-            active.any { !present(it) }) {
+            (extended || active.any { !present(it) })) {
             diagnostic { Log.i(TAG, "Resuming download after $state at byte=$playByte") }
             handle.resume()
             handle.forceReannounce()
@@ -403,13 +413,11 @@ class TorrentEngine(context: Context) {
         }
     }
 
-    fun elevateSubtitleFile(session: TorrentPlaySession, fileIndex: Int) {
-        if (session.playChain.any { it.index == fileIndex }) return
+    fun elevateSubtitleFile(session: TorrentPlaySession, fileIndex: Int) = synchronized(windowLock) {
+        if (!sessionRunning || !session.handle.isValid || fileIndex in session.selection.playing) return
         val handle = session.handle
         val info = session.torrentInfo
-        val selected = session.playChain.map { it.index } + fileIndex
-        TorrentSelection.update(handle, TorrentParts.priorities(info, selected, session.partBytes))
-        applyPlaybackWindow(session, session.playbackByte)
+        applyPlaybackWindowBody(session, session.playbackByte, fileIndex)
         val files = info.files()
         val subSize = files.fileSize(fileIndex)
         val subOffset = files.fileOffset(fileIndex)
@@ -506,7 +514,8 @@ class TorrentEngine(context: Context) {
                 explicitSeek,
             )
 
-            if (!move && !session.takeReplan()) {
+            val selectionChanged = session.download?.files.orEmpty() !== session.selection.saved
+            if (!move && !session.takeReplan() && !selectionChanged) {
                 val waiting = session.waitingPiece
                 if (waiting >= 0 && waiting !in session.evictedPieces && session.handle.havePiece(waiting)) {
                     applyPlaybackWindowBody(session, session.playbackByte)
@@ -667,8 +676,10 @@ data class TorrentPlaySession(
     val saveDir: File,
     val playChain: List<SelectedTorrentFile> = listOf(selectedFile),
     val partBytes: Long = 0L,
+    val download: LibraryPlayback? = null,
 ) {
     internal val disk = PlaybackDisk(handle)
+    @Volatile internal var selection = DownloadSelection(download?.files.orEmpty(), playChain.mapTo(mutableSetOf()) { it.index })
 
     fun playbackLength(): Long {
         val sum = playChain.sumOf { it.size.coerceAtLeast(0L) }
@@ -705,9 +716,9 @@ data class TorrentPlaySession(
     var onRemovableStorage: Boolean = false
     var aheadBytes: Long = PlaybackTuning.STREAM_AHEAD_BYTES
 
-    var keepDownload: Boolean = false
+    val keepDownload: Boolean get() = download != null
 
-    var cappedDownload: Boolean = false
+    val cappedDownload: Boolean get() = download?.partial == true
 
     var prefetchAheadBytes: Long = 0L
     private val recheck = WindowRecheck()
