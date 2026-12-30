@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tv-torrent-player/schemas/release-record-v2.json",
+  "title": "Normalized RuTracker release record (v2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "url",
+    "prompt_version",
+    "page_content_hash",
+    "clean_title",
+    "year",
+    "content_type",
+    "genres",
+    "countries",
+    "directors",
+    "cast",
+    "description",
+    "poster_url",
+    "duration_minutes",
+    "age_rating",
+    "quality_tags",
+    "video_codec",
+    "audio_info",
+    "file_size_gb",
+    "upload_date",
+    "release_group",
+    "language",
+    "subtitles",
+    "raw_extra",
+    "audio_tracks",
+    "subtitle_tracks"
+  ],
+  "properties": {
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Release page URL; record key (together with prompt_version)."
+    },
+    "prompt_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Normalization prompt version (v2 for this schema); part of the record key."
+    },
+    "page_content_hash": {
+      "type": "string",
+      "minLength": 1,
+      "description": "sha256 of the normalized first-post text (counters, comments, signatures excluded), e.g. sha256:<hex>."
+    },
+    "clean_title": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Film title without quality, codec or release-group tags."
+    },
+    "year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1870,
+      "maximum": 2100
+    },
+    "content_type": {
+      "type": "string",
+      "enum": [
+        "movie",
+        "series",
+        "anime",
+        "documentary",
+        "other"
+      ]
+    },
+    "genres": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "countries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "directors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "cast": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Top-billed actors."
+    },
+    "description": {
+      "type": "string",
+      "description": "Short description."
+    },
+    "poster_url": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "uri",
+      "description": "Poster URL if present on the page."
+    },
+    "duration_minutes": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "age_rating": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quality_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "e.g. WEB-DL, BluRay, HDRip, 4K."
+    },
+    "video_codec": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "h264",
+        "h265",
+        "av1",
+        "other",
+        null
+      ]
+    },
+    "audio_info": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Derived: one-line human summary of audio_tracks."
+    },
+    "file_size_gb": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "upload_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "ISO 8601."
+    },
+    "release_group": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "language": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^([a-z]{2}|und)$",
+      "description": "Primary audio language (ISO 639-1), explicit page language field, else majority of audio tracks, tie -> en; null if no audio info."
+    },
+    "subtitles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Derived: unique subtitle languages (ISO 639-1) from subtitle_tracks, page order."
+    },
+    "raw_extra": {
+      "type": "object",
+      "description": "Any extra page fields not covered by the schema (debugging)."
+    },
+    "audio_tracks": {
+      "type": "array",
+      "description": "Audio tracks grouped by language, in page order of first appearance.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language",
+          "tracks"
+        ],
+        "properties": {
+          "language": {
+            "type": "string",
+            "pattern": "^([a-z]{2}|und)$",
+            "description": "ISO 639-1 code, or und if unknown."
+          },
+          "tracks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "language",
+                "type",
+                "studio",
+                "description",
+                "default"
+              ],
+              "properties": {
+                "index": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "description": "1-based position in the release's audio list (Аудио N); null if unknown."
+                },
+                "language": {
+                  "type": "string",
+                  "pattern": "^([a-z]{2}|und)$",
+                  "description": "ISO 639-1 code, or und if unknown."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "original",
+                    "dub",
+                    "multi_voice",
+                    "two_voice",
+                    "single_voice",
+                    "author",
+                    "unknown"
+                  ],
+                  "description": "`author` = authorial voice-over («Авторский», «AVO», including «Авторский одноголосый»). `single_voice` = non-author single-voice only (e.g. одноголосый закадровый / VO, when the line is not also authorial)."
+                },
+                "studio": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Dubbing/voice-over studio or author name."
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Track description as written on the page."
+                },
+                "codec": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Optional, e.g. AC3, DTS, AAC, E-AC3, TrueHD."
+                },
+                "channels": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Optional, e.g. 2.0, 5.1, 7.1."
+                },
+                "bitrate_kbps": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "description": "Optional."
+                },
+                "default": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Default track if the page says so; null if unknown."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "subtitle_tracks": {
+      "type": "array",
+      "description": "Subtitle tracks in page order.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "language",
+          "format",
+          "type",
+          "delivery",
+          "title"
+        ],
+        "properties": {
+          "language": {
+            "type": "string",
+            "pattern": "^([a-z]{2}|und)$",
+            "description": "ISO 639-1 code, or und if unknown."
+          },
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "srt",
+              "ass",
+              "pgs",
+              "vobsub",
+              "other",
+              null
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "full",
+              "forced",
+              "sdh",
+              null
+            ]
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "embedded",
+              "external"
+            ]
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Optional label (studio/author/Forced/SDH)."
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tv-torrent-player/schemas/search-parse-v1.json",
+  "title": "Search query and result-row parse envelope (v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "search_parse_version",
+    "query",
+    "films",
+    "rows",
+    "errors"
+  ],
+  "properties": {
+    "search_parse_version": {
+      "type": "string",
+      "const": "v1",
+      "description": "Schema + prompt version; bump invalidates parse-search cache."
+    },
+    "query": { "$ref": "#/$defs/query_object" },
+    "films": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/film_entity" }
+    },
+    "rows": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/result_row" }
+    },
+    "errors": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/error_item" }
+    }
+  },
+  "$defs": {
+    "source_enum": {
+      "type": "string",
+      "enum": ["llm", "algo", "cache", "fallback"]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "year": {
+      "type": ["integer", "null"],
+      "minimum": 1870,
+      "maximum": 2100
+    },
+    "season_episode": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "maximum": 999
+    },
+    "query_object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "original_title",
+        "year",
+        "season",
+        "episode",
+        "quality_prefs",
+        "language_prefs",
+        "confidence",
+        "source"
+      ],
+      "properties": {
+        "title": { "type": "string" },
+        "original_title": { "type": ["string", "null"] },
+        "year": { "$ref": "#/$defs/year" },
+        "season": { "$ref": "#/$defs/season_episode" },
+        "episode": { "$ref": "#/$defs/season_episode" },
+        "quality_prefs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "language_prefs": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "source": { "$ref": "#/$defs/source_enum" }
+      }
+    },
+    "film_entity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["film_key", "titles", "year", "imdb_like_id"],
+      "properties": {
+        "film_key": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable grouping key: tt<id>, tt<id>|SxxExx, normalized_title|year, or ungrouped:<topic-id> when no key can be formed."
+        },
+        "titles": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        },
+        "year": { "$ref": "#/$defs/year" },
+        "imdb_like_id": { "type": ["string", "null"], "pattern": "^tt\\d{7,8}$" }
+      }
+    },
+    "result_row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "title_raw",
+        "film_key",
+        "titles",
+        "year",
+        "imdb_like_id",
+        "season",
+        "episode",
+        "quality_tags",
+        "language_hints",
+        "confidence",
+        "source"
+      ],
+      "properties": {
+        "url": { "type": "string", "minLength": 1 },
+        "title_raw": { "type": "string" },
+        "size_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "seeders": { "type": ["integer", "null"], "minimum": 0 },
+        "leechers": { "type": ["integer", "null"], "minimum": 0 },
+        "film_key": { "type": "string", "minLength": 1 },
+        "titles": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "year": { "$ref": "#/$defs/year" },
+        "imdb_like_id": { "type": ["string", "null"], "pattern": "^tt\\d{7,8}$" },
+        "season": { "$ref": "#/$defs/season_episode" },
+        "episode": { "$ref": "#/$defs/season_episode" },
+        "quality_tags": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "language_hints": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "source": { "$ref": "#/$defs/source_enum" }
+      }
+    },
+    "error_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "retryable"],
+      "properties": {
+        "code": { "type": "string", "minLength": 1 },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" }
+      }
+    }
+  }
+}

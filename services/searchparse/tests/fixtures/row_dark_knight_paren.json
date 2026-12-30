@@ -1,0 +1,21 @@
+{
+  "id": "row_dark_knight_paren",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000012",
+        "title_raw": "The Dark Knight (Тёмный рыцарь) (2008) BDRip"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "the dark knight|2008",
+        "year": 2008
+      }
+    ]
+  },
+  "notes": "EN/RU paren"
+}

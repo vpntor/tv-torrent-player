@@ -1,0 +1,14 @@
+{
+  "id": "query_hedgehog_1975",
+  "input": {
+    "query": "ёжик в тумане 1975",
+    "results": []
+  },
+  "expected": {
+    "query": {
+      "title": "ёжик в тумане",
+      "year": 1975
+    }
+  },
+  "notes": "query-only cyrillic"
+}

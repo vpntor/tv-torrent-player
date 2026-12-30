@@ -1,0 +1,21 @@
+{
+  "id": "row_hedgehog_yo",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000007",
+        "title_raw": "Ёжик в тумане / Hedgehog in the Fog (1975) DVDRip"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "ежик в тумане|1975",
+        "year": 1975
+      }
+    ]
+  },
+  "notes": "yo normalization"
+}

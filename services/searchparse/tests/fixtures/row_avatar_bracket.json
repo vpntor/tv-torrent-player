@@ -1,0 +1,21 @@
+{
+  "id": "row_avatar_bracket",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000008",
+        "title_raw": "Avatar [Лицензия] (2009) BDRip 1080p"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "avatar|2009",
+        "year": 2009
+      }
+    ]
+  },
+  "notes": "bracket alt title"
+}

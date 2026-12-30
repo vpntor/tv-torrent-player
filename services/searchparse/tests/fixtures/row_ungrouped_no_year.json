@@ -1,0 +1,20 @@
+{
+  "id": "row_ungrouped_no_year",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000004",
+        "title_raw": "Some Film Without Year BDRip"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "ungrouped:9000004"
+      }
+    ]
+  },
+  "notes": "ungrouped topic id"
+}

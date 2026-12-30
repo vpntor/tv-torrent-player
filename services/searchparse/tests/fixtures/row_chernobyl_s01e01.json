@@ -1,0 +1,23 @@
+{
+  "id": "row_chernobyl_s01e01",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000009",
+        "title_raw": "Chernobyl (Чернобыль) (2019) S01E01 WEB-DL"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "chernobyl|2019|S01E01",
+        "year": 2019,
+        "season": 1,
+        "episode": 1
+      }
+    ]
+  },
+  "notes": "series episode"
+}

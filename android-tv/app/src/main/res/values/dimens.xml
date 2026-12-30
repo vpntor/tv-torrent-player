@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <dimen name="sidebar_width">184dp</dimen>
+    <dimen name="lb_browse_headers_width">184dp</dimen>
+    <dimen name="card_width">236dp</dimen>
+    <dimen name="card_height">142dp</dimen>
+</resources>

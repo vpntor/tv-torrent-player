@@ -1,0 +1,14 @@
+{
+  "id": "query_got_s02",
+  "input": {
+    "query": "game of thrones season 2",
+    "results": []
+  },
+  "expected": {
+    "query": {
+      "title": "game of thrones",
+      "season": 2
+    }
+  },
+  "notes": "query season"
+}

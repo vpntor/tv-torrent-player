@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -eu
+umask 077
+bin=$(cd -- "$(dirname -- "$0")" && pwd)
+if [[ $# == 2 && $1 == --port && $2 =~ ^[1-9][0-9]{3,4}$ ]]; then
+    export NODE_PORT=$2
+elif [[ $# != 0 ]]; then
+    echo 'Usage: tvtp-server [--port PORT]' >&2
+    exit 2
+fi
+port=${NODE_PORT:-8765}
+if ! [[ $port =~ ^[1-9][0-9]{3,4}$ ]] || (( port < 1024 || port > 65535 || port == 8766 )); then
+    echo 'Invalid port' >&2
+    exit 2
+fi
+export NODE_BIND=${NODE_BIND:-127.0.0.1}
+export PROJECT_ROOT=${PROJECT_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/tvtp-node}
+mkdir -p "$PROJECT_ROOT/services/node/data" "$PROJECT_ROOT/services/normalizer/data/cache" "$PROJECT_ROOT/services/vpn"
+cd "$bin/../lib/server"
+# A nested jpackage launcher must load its own application configuration.
+unset _JPACKAGE_LAUNCHER
+exec "$bin/tvtp-service"

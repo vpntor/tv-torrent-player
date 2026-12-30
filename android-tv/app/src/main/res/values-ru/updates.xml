@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Обновления</string>
+    <string name="update_installed">Установлена версия %1$s</string>
+    <string name="update_available">Доступна версия %1$s</string>
+    <string name="update_check">Проверить сейчас</string>
+    <string name="update_download">Скачать обновление</string>
+    <string name="update_now">Обновить сейчас</string>
+    <string name="update_later">Позже</string>
+    <string name="update_back">Назад</string>
+    <string name="update_busy">Повторите после просмотра и завершения передачи файлов.</string>
+    <string name="update_auto_check">Проверять автоматически</string>
+    <string name="update_auto_download">Скачивать в фоне</string>
+    <string name="update_auto_install">Устанавливать во время простоя</string>
+    <string name="update_disabled">Для этой сборки обновления пока не настроены.</string>
+    <string name="update_hint">При запуске плеер проверяет обновления не чаще раза в шесть часов. Android может запросить подтверждение установки.</string>
+    <string name="update_current">У вас последняя подходящая версия.</string>
+    <string name="update_checking">Проверяю обновления…</string>
+    <string name="update_progress">Скачано %1$d%%</string>
+    <string name="update_can_download">Выберите «Скачать обновление».</string>
+    <string name="update_wait">Скачивание продолжится после просмотра и завершения передачи файлов.</string>
+    <string name="update_ready">Обновление готово. Во время установки плеер закроется. Ваши данные сохранятся.</string>
+    <string name="update_installing">Подготовка к установке. Если Android запросит подтверждение, выберите «Обновить».</string>
+    <string name="update_allow_title">Разрешите обновления плеера</string>
+    <string name="update_allow">Разрешите установку для TV Torrent Player и нажмите «Назад». Если откроется главный экран телевизора, снова запустите плеер. У приложения Downloader отдельное разрешение.</string>
+    <string name="update_open_settings">Открыть настройки</string>
+    <string name="update_offline">Нет связи с сервером обновлений. Проверьте подключение и повторите попытку.</string>
+    <string name="update_missing">Файл обновления недоступен. Попробуйте позже.</string>
+    <string name="update_invalid">Обновление не прошло проверку. Действующая версия сохранена.</string>
+    <string name="update_space">На телевизоре мало места. Освободите внутреннюю память и повторите попытку.</string>
+    <string name="update_denied">Для TV Torrent Player не разрешена установка. Повторите в разделе «Настройки → Обновления».</string>
+    <string name="update_cancelled">Обновление отменено. Повторить можно в разделе «Настройки → Обновления».</string>
+    <string name="update_failed">Android не смог установить обновление. Повторите в разделе «Настройки → Обновления».</string>
+</resources>

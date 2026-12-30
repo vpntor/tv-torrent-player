@@ -1,0 +1,22 @@
+{
+  "id": "row_matrix_imdb",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000002",
+        "title_raw": "The Matrix (1999) tt0133093 BDRip"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "tt0133093",
+        "year": 1999,
+        "imdb_like_id": "tt0133093"
+      }
+    ]
+  },
+  "notes": "imdb id wins"
+}

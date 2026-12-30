@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="@lang"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TV Torrent Player</title>
+<style>
+:root{color-scheme:dark;background:#0b0d10;color:#f4f1ea;font:17px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:auto;padding:28px 21px 42px;max-width:465px}
+small{display:block;color:#e8a54b;font-weight:700;letter-spacing:.08em}
+h1{font-size:28px;line-height:1.12;margin:.55em 0}
+p{font-size:15px;color:#c7cdd4}label{display:block;margin-top:16px;font-size:15px}
+input,button{display:block;font-size:18px;width:100%;padding:14px;border-radius:10px;margin-top:6px}
+input{background:#1a2028;color:#fff;border:1px solid #414c5b}input:focus{outline:2px solid #e8a54b}
+button{background:#e8a54b;color:#141820;border:0;font-weight:bold;margin-top:24px}
+img{display:block;margin:20px auto 4px;max-width:90%;width:192px}
+button:disabled{opacity:.55}#status{color:#f5c27b;font-size:17px}
+</style></head>
+<body data-expired="@expired" data-sent="@sent">
+<small>TV TORRENT PLAYER</small><h1>@title</h1>
+<p>@note</p>
+<form id="keyboard" autocomplete="off" method="post">
+<label>@username<input id="username" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="120"></label>
+<label>@password<input type="password" id="password" required maxlength="256" autocomplete="off"></label>
+<div @hidden>@image<label>@captcha<input id="captcha" @required autocomplete="off" autocapitalize="none" maxlength="32"></label></div>
+<button id="submit" disabled>@submit</button>
+</form><p role="status" id="status"></p>
+<script src="@script"></script></body></html>

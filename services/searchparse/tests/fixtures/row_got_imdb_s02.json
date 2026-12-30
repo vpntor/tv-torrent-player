@@ -1,0 +1,23 @@
+{
+  "id": "row_got_imdb_s02",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000010",
+        "title_raw": "tt0944947 Game of Thrones S02 (2012) WEB-DL"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "tt0944947|S02",
+        "year": 2012,
+        "imdb_like_id": "tt0944947",
+        "season": 2
+      }
+    ]
+  },
+  "notes": "imdb + season"
+}

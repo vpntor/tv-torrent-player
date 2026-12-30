@@ -1,0 +1,21 @@
+{
+  "id": "row_quality_lang_hints",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000013",
+        "title_raw": "Blade Runner 2049 (2017) BDRip 2160p Rus Dub"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "blade runner 2049|2049",
+        "year": 2049
+      }
+    ]
+  },
+  "notes": "quality_tags and language_hints"
+}

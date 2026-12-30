@@ -1,0 +1,14 @@
+{
+  "id": "query_interstellar_year",
+  "input": {
+    "query": "интерстеллар 2014",
+    "results": []
+  },
+  "expected": {
+    "query": {
+      "title": "интерстеллар",
+      "year": 2014
+    }
+  },
+  "notes": "query-only year"
+}

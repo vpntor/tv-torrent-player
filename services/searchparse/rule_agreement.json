@@ -1,0 +1,7 @@
+{
+  "imdb_id": { "film_key_rate": 1.0, "fixture_rows": 2 },
+  "title_year": { "film_key_rate": 1.0, "fixture_rows": 7 },
+  "series_sxxexx": { "film_key_rate": 1.0, "fixture_rows": 3 },
+  "ungrouped": { "film_key_rate": 1.0, "fixture_rows": 1 },
+  "query_heuristic": { "film_key_rate": 1.0, "fixture_rows": 3 }
+}

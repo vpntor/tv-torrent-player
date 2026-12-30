@@ -1,0 +1,21 @@
+{
+  "id": "row_interstellar_2014",
+  "input": {
+    "query": "интерстеллар 2014",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000001",
+        "title_raw": "Interstellar / Интерстеллар (2014) BDRip 1080p"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "interstellar|2014",
+        "year": 2014
+      }
+    ]
+  },
+  "notes": "RU/EN slash pair, same year"
+}

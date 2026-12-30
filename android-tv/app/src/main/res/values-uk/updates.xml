@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Оновлення</string>
+    <string name="update_installed">Встановлено версію %1$s</string>
+    <string name="update_available">Доступна версія %1$s</string>
+    <string name="update_check">Перевірити зараз</string>
+    <string name="update_download">Завантажити оновлення</string>
+    <string name="update_now">Оновити зараз</string>
+    <string name="update_later">Пізніше</string>
+    <string name="update_back">Назад</string>
+    <string name="update_busy">Повторіть після перегляду й завершення передавання файлів.</string>
+    <string name="update_auto_check">Перевіряти автоматично</string>
+    <string name="update_auto_download">Завантажувати у фоні</string>
+    <string name="update_auto_install">Встановлювати під час простою</string>
+    <string name="update_disabled">Для цієї збірки оновлення ще не налаштовано.</string>
+    <string name="update_hint">Під час запуску програвач перевіряє оновлення щонайчастіше раз на шість годин. Android може попросити підтвердити встановлення.</string>
+    <string name="update_current">У вас остання сумісна версія.</string>
+    <string name="update_checking">Перевіряю оновлення…</string>
+    <string name="update_progress">Завантажено %1$d%%</string>
+    <string name="update_can_download">Виберіть «Завантажити оновлення».</string>
+    <string name="update_wait">Завантаження продовжиться після перегляду й завершення передавання файлів.</string>
+    <string name="update_ready">Оновлення готове. Під час встановлення програвач закриється. Ваші дані збережуться.</string>
+    <string name="update_installing">Підготовка до встановлення. Якщо Android запитає підтвердження, виберіть «Оновити».</string>
+    <string name="update_allow_title">Дозвольте оновлення програвача</string>
+    <string name="update_allow">Дозвольте встановлення для TV Torrent Player і натисніть «Назад». Якщо з’явиться головний екран телевізора, знову відкрийте програвач. Додаток Downloader має окремий дозвіл.</string>
+    <string name="update_open_settings">Відкрити налаштування</string>
+    <string name="update_offline">Немає зв’язку із сервером оновлень. Перевірте з’єднання й повторіть спробу.</string>
+    <string name="update_missing">Файл оновлення недоступний. Спробуйте пізніше.</string>
+    <string name="update_invalid">Оновлення не пройшло перевірку. Поточну версію збережено.</string>
+    <string name="update_space">На телевізорі мало місця. Звільніть внутрішню пам’ять і повторіть спробу.</string>
+    <string name="update_denied">TV Torrent Player не має дозволу на встановлення. Повторіть у розділі «Налаштування → Оновлення».</string>
+    <string name="update_cancelled">Оновлення скасовано. Повторити можна в розділі «Налаштування → Оновлення».</string>
+    <string name="update_failed">Android не вдалося встановити оновлення. Повторіть у розділі «Налаштування → Оновлення».</string>
+</resources>

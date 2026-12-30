@@ -1,0 +1,7 @@
+The AndroidX Media3 1.5.1 decoder extension uses the Apache License 2.0.
+Changes cover DTS selection, channel conversion and Android builds.
+
+This application uses code of FFmpeg licensed under the LGPLv2.1 or later.
+FFmpeg 6.0 source: https://ffmpeg.org/releases/ffmpeg-6.0.tar.xz
+Build instructions: https://github.com/vpntor/tv-torrent-player/blob/main/scripts/build-decoder.sh
+See Apache-2.0.txt and FFmpeg-LGPL-2.1.txt.

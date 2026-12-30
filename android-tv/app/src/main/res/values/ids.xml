@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="search_keyboard" type="id" />
+    <item name="search_lang_en" type="id" />
+    <item name="search_lang_ru" type="id" />
+    <item name="search_keyboard_letters" type="id" />
+    <item name="search_suggestion_strip" type="id" />
+    <item name="search_suggestion_first" type="id" />
+    <item name="poster_binding" type="id" />
+</resources>

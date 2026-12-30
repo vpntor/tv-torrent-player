@@ -1,0 +1,22 @@
+{
+  "id": "row_serial_s02",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000006",
+        "title_raw": "Serial Name S02 (2020) HDRip"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "serial name|2020|S02",
+        "year": 2020,
+        "season": 2
+      }
+    ]
+  },
+  "notes": "season only suffix"
+}

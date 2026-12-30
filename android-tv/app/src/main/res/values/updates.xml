@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_title">Updates</string>
+    <string name="update_installed">Installed · %1$s</string>
+    <string name="update_available">Available · %1$s</string>
+    <string name="update_check">Check now</string>
+    <string name="update_download">Download update</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_back">Back</string>
+    <string name="update_busy">Try again after playback and active transfers finish.</string>
+    <string name="update_auto_check">Check automatically</string>
+    <string name="update_auto_download">Download in the background</string>
+    <string name="update_auto_install">Install when idle, if allowed</string>
+    <string name="update_disabled">Updates are not configured for this build.</string>
+    <string name="update_hint">Automatic checks run when you open the player, up to once every six hours. Android may ask for confirmation.</string>
+    <string name="update_current">You have the latest compatible version.</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_progress">Downloading · %1$d%%</string>
+    <string name="update_can_download">Select Download update to get this version.</string>
+    <string name="update_wait">Download will resume after playback and active transfers finish.</string>
+    <string name="update_ready">The update is ready. The player will close during installation. Your saved data will stay on the TV.</string>
+    <string name="update_installing">Preparing the installation. Confirm the update if Android asks.</string>
+    <string name="update_allow_title">Allow player updates</string>
+    <string name="update_allow">Allow TV Torrent Player under “Install unknown apps” and press Back. If you see the Home screen, reopen the player. Downloader has a separate permission.</string>
+    <string name="update_open_settings">Open settings</string>
+    <string name="update_offline">Cannot reach the update service. Check your connection and retry.</string>
+    <string name="update_missing">Update file unavailable. Try again later.</string>
+    <string name="update_invalid">This update did not pass verification. Your current version is unchanged.</string>
+    <string name="update_space">Not enough space on the TV. Free some internal storage and retry.</string>
+    <string name="update_denied">Installation is not allowed for TV Torrent Player. Retry in Settings → Updates.</string>
+    <string name="update_cancelled">Update cancelled. Retry in Settings → Updates.</string>
+    <string name="update_failed">Android could not install the update. Retry in Settings → Updates.</string>
+</resources>

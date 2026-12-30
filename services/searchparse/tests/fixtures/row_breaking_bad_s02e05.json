@@ -1,0 +1,23 @@
+{
+  "id": "row_breaking_bad_s02e05",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000003",
+        "title_raw": "Breaking Bad S02E05 (2009) WEB-DL"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "breaking bad|2009|S02E05",
+        "year": 2009,
+        "season": 2,
+        "episode": 5
+      }
+    ]
+  },
+  "notes": "series SxxExx"
+}

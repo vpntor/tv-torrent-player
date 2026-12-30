@@ -1,0 +1,21 @@
+{
+  "id": "row_inception_2010",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000011",
+        "title_raw": "Inception (2010) x264 Rus Eng Dub"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "inception|2010",
+        "year": 2010
+      }
+    ]
+  },
+  "notes": "quality stripped from key"
+}

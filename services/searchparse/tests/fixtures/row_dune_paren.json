@@ -1,0 +1,21 @@
+{
+  "id": "row_dune_paren",
+  "input": {
+    "query": "",
+    "results": [
+      {
+        "url": "https://rutracker.org/forum/viewtopic.php?t=9000005",
+        "title_raw": "Дюна (Dune) (2021) HDRip"
+      }
+    ]
+  },
+  "expected": {
+    "rows": [
+      {
+        "film_key": "дюна|2021",
+        "year": 2021
+      }
+    ]
+  },
+  "notes": "paren title pair"
+}
