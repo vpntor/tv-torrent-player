@@ -66,6 +66,7 @@
     <string name="search_key_clear">стерти все</string>
     <string name="search_key_delete">видалити</string>
     <string name="search_key_submit">Пошук</string>
+    <string name="search_key_collapse">Згорнути</string>
     <string name="search_loading">Пошук…</string>
     <string name="search_normalizing">Уточнення релізів (%1$s)…</string>
     <string name="search_normalizing_generic">Завантаження даних…</string>
@@ -402,4 +403,10 @@
     <string name="track_unavailable">%1$s · не підтримується</string>
     <string name="transfer_no_sources">Немає джерел · %1$d%%</string>
     <string name="transfer_stopped_short">Зупинено</string>
+    <string name="search_phone">З телефона · QR</string>
+    <string name="search_phone_title">Пошук з телефона</string>
+    <string name="search_phone_help">Підключіться до домашнього Wi-Fi та відскануйте код. Введіть назву або натисніть мікрофон на клавіатурі телефона.\n\nЗбережіть сторінку в закладках. Вона працює, поки відкрито пошук.</string>
+    <string name="search_phone_close">Закрити</string>
+    <string name="search_phone_revoke">Вимкнути ввід і скасувати всі посилання</string>
+    <string name="search_phone_failure">Немає підключення. Перевірте домашню мережу та відкрийте QR-код ще раз.</string>
 </resources>

@@ -3,6 +3,8 @@
 
     <dimen name="sidebar_width">184dp</dimen>
     <dimen name="lb_browse_headers_width">184dp</dimen>
+    <dimen name="search_header_height">96dp</dimen>
+    <dimen name="lb_browse_rows_align_top">51dp</dimen>
     <dimen name="card_width">236dp</dimen>
     <dimen name="card_height">142dp</dimen>
 </resources>

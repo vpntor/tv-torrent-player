@@ -47,8 +47,8 @@ object SearchInputLanguageSwitch {
         selectionEnd: Int,
         key: SearchKey,
     ): SearchFieldEdit? {
-        val from = selectionStart.coerceIn(0, text.length)
-        val to = selectionEnd.coerceIn(0, text.length)
+        val from = if (selectionStart < 0) text.length else selectionStart.coerceAtMost(text.length)
+        val to = if (selectionEnd < 0) from else selectionEnd.coerceAtMost(text.length)
         val start = minOf(from, to)
         val end = maxOf(from, to)
         return when (key) {
@@ -56,18 +56,14 @@ object SearchInputLanguageSwitch {
             SearchKey.Clear -> SearchFieldEdit("", 0)
             SearchKey.Backspace -> when {
                 start != end -> SearchFieldEdit(text.removeRange(start, end), start)
-                text.isEmpty() -> SearchFieldEdit("", 0)
-
-                start == 0 -> SearchFieldEdit(text.dropLast(1), text.length - 1)
-                else -> SearchFieldEdit(text.removeRange(start - 1, start), start - 1)
+                start == 0 -> SearchFieldEdit(text, 0)
+                else -> {
+                    val previous = text.offsetByCodePoints(start, -1)
+                    SearchFieldEdit(text.removeRange(previous, start), previous)
+                }
             }
             is SearchKey.Glyph -> {
-
-                val parkedAtStart = start == 0 && end == 0 && text.isNotEmpty()
-                val insertAt = if (parkedAtStart) text.length else start
-                val replaceEnd = if (parkedAtStart) text.length else end
-                val next = text.substring(0, insertAt) + key.value + text.substring(replaceEnd)
-                SearchFieldEdit(next, insertAt + key.value.length)
+                SearchFieldEdit(text.replaceRange(start, end, key.value), start + key.value.length)
             }
         }
     }

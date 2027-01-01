@@ -105,6 +105,7 @@ class MainActivity : FragmentActivity() {
                     }
                     val settingsChild = supportFragmentManager.findFragmentById(R.id.content_frame)
                     if ((settingsChild as? TvSearchFragment)?.cancelNodeRetry() == true) return
+                    if ((settingsChild as? TvSearchFragment)?.collapseKeyboard() == true) return
                     if (settingsChild?.childFragmentManager?.backStackEntryCount ?: 0 > 0) {
                         settingsChild?.childFragmentManager?.popBackStack()
                         return
@@ -115,7 +116,7 @@ class MainActivity : FragmentActivity() {
                         )
                         val leavingTitle = top.name == TITLE_BACK_STACK
                         supportFragmentManager.popBackStack()
-                        if (leavingTitle) scheduleReturnToSidebar()
+                        if (leavingTitle) scheduleReturnFromTitle()
                         return
                     }
                     val headers = supportFragmentManager.findFragmentById(R.id.headers_container)
@@ -867,13 +868,19 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    private fun scheduleReturnToSidebar() {
-        if (SidebarFocus.paneAfter(SidebarFocus.Arrival.TitleClosed) != SidebarFocus.Pane.Sidebar) return
+    private fun scheduleReturnFromTitle() {
         val token = ++titleFocusToken
         binding.browseFrame.post {
             if (token != titleFocusToken) return@post
             if (openTitlePage() != null) return@post
-            leaveToSidebar()
+            val search = supportFragmentManager.findFragmentById(R.id.content_frame) as? TvSearchFragment
+            if (search != null && !search.isHidden) {
+                allowMainPane()
+                if (search.focusResults()) return@post
+            }
+            if (SidebarFocus.paneAfter(SidebarFocus.Arrival.TitleClosed) == SidebarFocus.Pane.Sidebar) {
+                leaveToSidebar()
+            }
         }
     }
 

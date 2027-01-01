@@ -3,15 +3,20 @@ package org.tvtorrentplayer.tv.rutracker
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import okhttp3.Dns
 import okhttp3.OkHttpClient
 import org.tvtorrentplayer.tv.R
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketAddress
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.nio.channels.SocketChannel
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
@@ -25,6 +30,28 @@ import javax.net.ssl.TrustManagerFactory
 object OfficialRuTrackerProxy {
     const val HOST = "ps1.blockme.site"
     const val PORT = 443
+    private const val ROUTE_TIMEOUT_MS = 4_000
+    private val routes = ProxyRoutes()
+
+    internal class ProxyRoutes(
+        val host: String = HOST,
+        private val resolver: Dns = Dns.SYSTEM,
+    ) : Dns {
+        @Volatile private var preferred: InetAddress? = null
+
+        override fun lookup(hostname: String): List<InetAddress> {
+            if (!shouldProxyHost(hostname)) throw UnknownHostException("Unsupported proxy destination")
+            val first = preferred
+            return resolver.lookup(host).distinct()
+                .sortedBy { it != first }
+                .map { InetAddress.getByAddress(hostname, it.address) }
+                .ifEmpty { throw UnknownHostException("No proxy addresses") }
+        }
+
+        fun connected(address: InetAddress) {
+            preferred = address
+        }
+    }
 
     val PROXIED_DOMAINS: Set<String> = setOf(
         "rutracker.org",
@@ -62,12 +89,24 @@ object OfficialRuTrackerProxy {
             } else {
                 SSLSocketFactory.getDefault() as SSLSocketFactory
             }
-        return base.newBuilder()
+        return tunnelClient(base, HttpsConnectSocketFactory(sslSocketFactory = ssl))
+    }
+
+    internal fun tunnelClient(base: OkHttpClient, factory: HttpsConnectSocketFactory): OkHttpClient {
+        val builder = base.newBuilder()
             .proxy(java.net.Proxy.NO_PROXY)
-            .socketFactory(HttpsConnectSocketFactory(sslSocketFactory = ssl))
-            .connectTimeout(25, TimeUnit.SECONDS)
+            .dns(factory.proxyRoutes)
+            .socketFactory(factory)
+            .connectTimeout(ROUTE_TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(25, TimeUnit.SECONDS)
-            .build()
+            .addNetworkInterceptor { chain ->
+
+                val response = chain.proceed(chain.request())
+                chain.connection()?.route()?.socketAddress?.address?.let(factory.proxyRoutes::connected)
+                response
+            }
+        if (base.callTimeoutMillis == 0) builder.callTimeout(30, TimeUnit.SECONDS)
+        return builder.build()
     }
 
     @Volatile private var cachedProxySsl: SSLSocketFactory? = null
@@ -111,10 +150,11 @@ object OfficialRuTrackerProxy {
     }
 
     internal class HttpsConnectSocketFactory(
-        private val proxyHost: String = HOST,
+        val proxyRoutes: ProxyRoutes = routes,
         private val proxyPort: Int = PORT,
         private val sslSocketFactory: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory,
     ) : SocketFactory() {
+        private val proxyHost get() = proxyRoutes.host
 
         override fun createSocket(): Socket = DeferredTunnelSocket(this)
 
@@ -143,31 +183,47 @@ object OfficialRuTrackerProxy {
         }
 
         fun connectViaHttpsProxy(targetHost: String, targetPort: Int, timeoutMs: Int = 20_000): Socket {
-            val hostForConnect =
-                if (targetHost.matches(Regex("""\d+\.\d+\.\d+\.\d+"""))) {
 
-                    "rutracker.org"
-                } else {
-                    targetHost
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
+            var failure: IOException? = null
+            for (address in proxyRoutes.lookup(targetHost)) {
+                val remaining = millisLeft(deadline)
+                try {
+                    val socket = connectRoute(address, targetHost, targetPort, minOf(ROUTE_TIMEOUT_MS, remaining))
+                    socket.soTimeout = timeoutMs
+                    return socket
+                } catch (e: IOException) {
+                    failure = e
                 }
+            }
+            throw failure ?: UnknownHostException("No proxy addresses")
+        }
 
+        private fun millisLeft(deadline: Long): Int {
+            val left = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime())
+            if (left <= 0) throw SocketTimeoutException("Proxy connection timed out")
+            return left.toInt()
+        }
+
+        private fun connectRoute(
+            address: InetAddress,
+            hostForConnect: String,
+            targetPort: Int,
+            timeoutMs: Int,
+            onConnecting: (Socket) -> Unit = {},
+        ): Socket {
+            if (!shouldProxyHost(hostForConnect)) throw UnknownHostException("Unsupported proxy destination")
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs.toLong())
             val tcp = Socket()
             try {
-                tcp.connect(InetSocketAddress(proxyHost, proxyPort), timeoutMs)
-                tcp.soTimeout = timeoutMs
-            } catch (e: Exception) {
-                runCatching { tcp.close() }
-                throw e
-            }
-            val proxySsl = sslSocketFactory.createSocket(tcp, proxyHost, proxyPort, true) as SSLSocket
-            proxySsl.soTimeout = timeoutMs
-            try {
+                onConnecting(tcp)
+                tcp.connect(InetSocketAddress(address, proxyPort), millisLeft(deadline))
+                tcp.soTimeout = millisLeft(deadline)
+                val proxySsl = sslSocketFactory.createSocket(tcp, proxyHost, proxyPort, true) as SSLSocket
+                proxySsl.sslParameters = proxySsl.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+                proxySsl.soTimeout = millisLeft(deadline)
                 proxySsl.startHandshake()
-            } catch (e: Exception) {
-                runCatching { proxySsl.close() }
-                throw e
-            }
-            try {
+                proxySsl.soTimeout = millisLeft(deadline)
                 val out = proxySsl.outputStream
                 val connect =
                     "CONNECT $hostForConnect:$targetPort HTTP/1.1\r\n" +
@@ -177,12 +233,13 @@ object OfficialRuTrackerProxy {
                 out.write(connect.toByteArray(Charsets.US_ASCII))
                 out.flush()
                 val status = readProxyStatusLine(proxySsl.inputStream)
-                if (!status.contains(" 200 ")) {
-                    throw java.io.IOException("HTTPS proxy CONNECT failed: $status")
+                if (status.split(' ').getOrNull(1) != "200") {
+                    throw IOException("HTTPS proxy CONNECT failed")
                 }
+                proxySsl.soTimeout = millisLeft(deadline)
                 return proxySsl
             } catch (e: Exception) {
-                runCatching { proxySsl.close() }
+                runCatching { tcp.close() }
                 throw e
             }
         }
@@ -191,6 +248,7 @@ object OfficialRuTrackerProxy {
             private val factory: HttpsConnectSocketFactory,
         ) : Socket() {
             @Volatile private var delegate: Socket? = null
+            @Volatile private var closed = false
             private var pendingTimeout: Int = 0
 
             override fun connect(endpoint: SocketAddress?) {
@@ -200,15 +258,19 @@ object OfficialRuTrackerProxy {
             override fun connect(endpoint: SocketAddress?, timeout: Int) {
                 val addr = endpoint as? InetSocketAddress
                     ?: throw java.io.IOException("endpoint required")
-                val host = addr.hostString ?: addr.address?.hostAddress
-                    ?: throw java.io.IOException("no host")
-                val opened = factory.connectViaHttpsProxy(host, addr.port)
-                if (timeout > 0) {
-                    opened.soTimeout = timeout
-                } else if (pendingTimeout > 0) {
-                    opened.soTimeout = pendingTimeout
+                val route = addr.address ?: throw UnknownHostException("Unresolved proxy route")
+                val budget = if (timeout > 0) timeout else ROUTE_TIMEOUT_MS
+
+                val opened = factory.connectRoute(route, addr.hostString, addr.port, budget, ::attach)
+                attach(opened)
+            }
+
+            @Synchronized private fun attach(socket: Socket) {
+                if (closed) {
+                    socket.close()
+                    throw SocketException("Socket closed")
                 }
-                delegate = opened
+                delegate = socket
             }
 
             private fun d(): Socket =
@@ -218,7 +280,8 @@ object OfficialRuTrackerProxy {
 
             override fun getOutputStream(): OutputStream = d().getOutputStream()
 
-            override fun close() {
+            @Synchronized override fun close() {
+                closed = true
                 delegate?.close()
                 delegate = null
             }
@@ -227,10 +290,7 @@ object OfficialRuTrackerProxy {
 
             override fun isBound(): Boolean = delegate?.isBound == true
 
-            override fun isClosed(): Boolean {
-                val d = delegate
-                return d == null || d.isClosed
-            }
+            override fun isClosed(): Boolean = closed || delegate?.isClosed == true
 
             override fun isInputShutdown(): Boolean = delegate?.isInputShutdown == true
 

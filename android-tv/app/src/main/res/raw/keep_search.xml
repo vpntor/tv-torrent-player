@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SearchSupportFragment references these overrides from the Leanback library. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@layout/lb_search_fragment,@dimen/lb_search_browse_rows_align_top" />

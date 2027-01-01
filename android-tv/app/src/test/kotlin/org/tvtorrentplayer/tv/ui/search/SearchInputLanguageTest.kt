@@ -54,9 +54,15 @@ class SearchInputLanguageTest {
     }
 
     @Test
-    fun glyphAtTheStartAddsToTheEndOfTheWord() {
+    fun insertionAtTheFirstPositionPrependsText() {
         val edit = SearchInputLanguageSwitch.apply("squirel", 0, 0, SearchKey.Glyph("1"))
-        assertEquals(SearchFieldEdit("squirel1", 8), edit)
+        assertEquals(SearchFieldEdit("1squirel", 1), edit)
+    }
+
+    @Test
+    fun missingSelectionDefaultsToTheEnd() {
+        val edit = SearchInputLanguageSwitch.apply("abcd", -1, -1, SearchKey.Glyph("e"))
+        assertEquals(SearchFieldEdit("abcde", 5), edit)
     }
 
     @Test
@@ -84,9 +90,21 @@ class SearchInputLanguageTest {
     }
 
     @Test
-    fun backspaceAtTheStartRemovesTheLastLetter() {
+    fun backspaceAtTheStartLeavesTextIntact() {
         val edit = SearchInputLanguageSwitch.apply("squirel", 0, 0, SearchKey.Backspace)
-        assertEquals(SearchFieldEdit("squire", 6), edit)
+        assertEquals(SearchFieldEdit("squirel", 0), edit)
+    }
+
+    @Test
+    fun backspaceDoesNotSplitSurrogatePairs() {
+        val edit = SearchInputLanguageSwitch.apply("a🎬b", 3, 3, SearchKey.Backspace)
+        assertEquals(SearchFieldEdit("ab", 1), edit)
+    }
+
+    @Test
+    fun reversedSelectionIsReplacedAtItsLeftBoundary() {
+        val edit = SearchInputLanguageSwitch.apply("abcd", 3, 1, SearchKey.Glyph("Ж"))
+        assertEquals(SearchFieldEdit("aЖd", 2), edit)
     }
 
     @Test

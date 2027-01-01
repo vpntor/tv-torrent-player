@@ -15,6 +15,7 @@ class SearchSuggestionStrip(context: Context) : HorizontalScrollView(context) {
     var onSuggestion: (String) -> Unit = {}
 
     private val row: LinearLayout
+    private val keys = SearchKeyboardSize(resources)
     private var shown: List<String> = emptyList()
 
     init {
@@ -83,7 +84,7 @@ class SearchSuggestionStrip(context: Context) : HorizontalScrollView(context) {
             isFocusable = true
             isFocusableInTouchMode = true
             isClickable = true
-            minHeight = dp(40)
+            minHeight = keys.height
             minWidth = dp(48)
             maxWidth = dp(280)
             minimumWidth = 0
@@ -102,10 +103,9 @@ class SearchSuggestionStrip(context: Context) : HorizontalScrollView(context) {
         }.also { chip ->
             chip.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                dp(40),
+                keys.height,
             ).apply {
-                val margin = dp(3)
-                setMargins(margin, margin, margin, margin)
+                setMargins(keys.margin, keys.margin, keys.margin, keys.margin)
             }
         }
     }

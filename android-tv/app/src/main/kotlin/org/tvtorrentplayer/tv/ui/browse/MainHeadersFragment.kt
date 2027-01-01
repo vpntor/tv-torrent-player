@@ -118,6 +118,7 @@ class MainHeadersFragment : HeadersSupportFragment() {
         }
         selectedId = tabId
         if (alreadyShowing) {
+            if (current is TvSearchFragment) current.tryRunPendingQuery()
             return
         }
 

@@ -1,6 +1,6 @@
 # TV Torrent Player
 
-BitTorrent playback on Android TV. The player supports remote navigation, search, downloads, bookmarks, audio and subtitle selection, and playback resume. A separate computer is optional.
+BitTorrent playback on Android TV. The player supports remote navigation, search, downloads, bookmarks, audio and subtitle selection, and playback resume. To [search from a phone](INSTALL.md#search-from-a-phone), select **Phone · QR** on the TV keyboard and scan the code. A separate computer is optional.
 
 ## Downloads
 

@@ -64,6 +64,7 @@
     <string name="search_key_clear">стереть всё</string>
     <string name="search_key_delete">удалить</string>
     <string name="search_key_submit">Поиск</string>
+    <string name="search_key_collapse">Свернуть</string>
     <string name="search_loading">Поиск…</string>
     <string name="search_normalizing">Нормализация (%1$s)…</string>
     <string name="search_normalizing_generic">Загрузка данных…</string>
@@ -402,4 +403,10 @@
     <string name="track_unavailable">%1$s · не поддерживается</string>
     <string name="transfer_no_sources">Нет источников · %1$d%%</string>
     <string name="transfer_stopped_short">Остановлено</string>
+    <string name="search_phone">С телефона · QR</string>
+    <string name="search_phone_title">Поиск с телефона</string>
+    <string name="search_phone_help">Подключитесь к домашнему Wi-Fi и отсканируйте код. Введите название или нажмите микрофон на клавиатуре телефона.\n\nСохраните страницу в закладках. Она работает, пока открыт поиск.</string>
+    <string name="search_phone_close">Закрыть</string>
+    <string name="search_phone_revoke">Отключить ввод и отменить все ссылки</string>
+    <string name="search_phone_failure">Нет подключения. Проверьте домашнюю сеть и откройте QR-код снова.</string>
 </resources>

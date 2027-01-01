@@ -83,7 +83,9 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
     private var lastSubmittedQuery: String? = null
     private var resultsQueryInField: String? = null
     private var applyingQuery = false
+    private var phone: PhoneSearch? = null
     private var keyboard: SearchKeyboardView? = null
+    private var lastCard: SearchResultPosition? = null
 
     private val focusWatch = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
         syncSearchKeyboard()
@@ -99,6 +101,7 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        phone = PhoneSearch(requireContext(), viewLifecycleOwner.lifecycleScope, ::submitFromPhone)
         ensureKeyboard(view)
         view.viewTreeObserver.addOnGlobalFocusChangeListener(focusWatch)
         disarmSearchUntilEntered()
@@ -112,9 +115,17 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         view?.setBackgroundColor(requireContext().getColor(R.color.tv_bg))
         setSearchResultProvider(this)
 
+        setOnItemViewSelectedListener { holder, item, _, row ->
+            if (item is SearchTile && row is ListRow && holder?.view?.hasFocus() == true) {
+                rememberCard(item, row)
+            }
+        }
         setOnItemViewClickedListener { _, item, _, row ->
             when (item) {
-                is SearchTile -> openTitlePage(TitlePage.from(item))
+                is SearchTile -> {
+                    if (row is ListRow) rememberCard(item, row)
+                    openTitlePage(TitlePage.from(item))
+                }
                 is SearchLanguageItem -> viewModel.toggleLanguage(item.code)
                 is String -> {
                     val rowId = (row as? ListRow)?.headerItem?.id ?: -1L
@@ -226,7 +237,23 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         view?.post { tryRunPendingQuery() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!isHidden) phone?.resume()
+    }
+
+    override fun onHiddenChanged(hidden: Boolean) {
+        super.onHiddenChanged(hidden)
+        if (hidden) phone?.pause() else if (isResumed) phone?.resume()
+    }
+
+    override fun onPause() {
+        phone?.pause()
+        super.onPause()
+    }
+
     override fun onDestroyView() {
+        phone = null
         view?.viewTreeObserver?.removeOnGlobalFocusChangeListener(focusWatch)
         keyboard = null
         gateOpen = false
@@ -249,13 +276,13 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         applyGateUi()
         view?.post {
             tryRunPendingQuery()
-            if (pendingQuery() == null) {
+            if (pendingQuery() == null && lastSubmittedQuery == null) {
                 focusSearchBar()
             }
         }
     }
 
-    private fun tryRunPendingQuery() {
+    internal fun tryRunPendingQuery() {
         val q = pendingQuery() ?: return
         if (!gateOpen) return
         clearPendingQuery()
@@ -300,6 +327,9 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
                 resultsAdapter.clear()
             }
             SearchUiState.Loading -> {
+
+                landedQuery = null
+                lastCard = null
                 resultsAdapter.clear()
                 addStatusRow(getString(R.string.search_loading))
             }
@@ -409,22 +439,50 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
 
     private var landedQuery: String? = null
 
+    private fun rememberCard(item: SearchTile, row: ListRow) {
+        val position = (row.adapter as? ArrayObjectAdapter)?.indexOf(item) ?: return
+        if (position >= 0) lastCard = SearchResultPosition(item.id, position)
+    }
+
+    internal fun collapseKeyboard(): Boolean {
+        val board = keyboard?.takeIf { it.isShown } ?: return false
+        board.visibility = View.GONE
+        if (!focusResults()) (activity as? MainActivity)?.leaveToSidebar()
+        return true
+    }
+
     private fun landOnFirstResult(query: String) {
         if (query.isBlank() || landedQuery == query) return
-        val index = (0 until resultsAdapter.size()).firstOrNull { i ->
-            (resultsAdapter.get(i) as? ListRow)?.headerItem?.id == ROW_RESULTS
-        } ?: return
-        val rows = rowsSupportFragment ?: return
-        if (rows.selectedPosition > index) return
         landedQuery = query
         view?.post {
-            if (!isAdded) return@post
-            val editor = findSearchBar(view)?.let { findSearchEditor(it) }
-            if (editor?.isFocused == true) editor.clearFocus()
-            val rowFragment = rowsSupportFragment ?: return@post
-            rowFragment.view?.requestFocus()
-            rowFragment.setSelectedPosition(index, true)
+            if (landedQuery == query) focusResults(first = true)
         }
+    }
+
+    internal fun focusResults(first: Boolean = false): Boolean {
+        if (!isAdded || isHidden || view?.isShown != true) return false
+        val rowFragment = rowsSupportFragment ?: return false
+        val index = (0 until resultsAdapter.size()).firstOrNull { i ->
+            (resultsAdapter.get(i) as? ListRow)?.headerItem?.id == ROW_RESULTS
+        } ?: return false
+        val cards = (resultsAdapter.get(index) as ListRow).adapter
+        if (cards.size() == 0) return false
+        val query = landedQuery
+        val position = if (first) 0 else lastCard?.resolve(cards.size()) { (cards.get(it) as SearchTile).id } ?: 0
+
+        val target = ListRowPresenter.SelectItemViewHolderTask(position).apply {
+            isSmoothScroll = false
+            itemTask = object : Presenter.ViewHolderTask() {
+                override fun run(holder: Presenter.ViewHolder) {
+                    if (landedQuery != query || isHidden || !holder.view.isShown) return
+                    if ((activity as? MainActivity)?.isMainPaneOpen() != true) return
+                    if (rowFragment.selectedPosition != index) return
+                    if (holder.view.findViewById<View>(R.id.card_title) != null) holder.view.requestFocus()
+                }
+            }
+        }
+        rowFragment.setSelectedPosition(index, first, target)
+        return true
     }
 
     private fun languageRow(selected: List<String>): ListRow {
@@ -699,7 +757,7 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
                 applyGateUi()
                 view?.post {
                     tryRunPendingQuery()
-                    if (pendingQuery() == null) {
+                    if (pendingQuery() == null && lastSubmittedQuery == null) {
                         focusSearchBar()
                     }
                 }
@@ -739,7 +797,13 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         if (applyingQuery) return
         applyingQuery = true
         try {
+            val bar = findSearchBar(view)
+            val editor = bar?.let { findSearchEditor(it) }
+            val cursor = editor?.takeIf { it.text.toString() == query }?.selectionEnd
             setSearchQuery(query, submit)
+            if (editor != null && editor.text.toString() == query) {
+                bar.placeCursor(cursor?.takeIf { it in 0..query.length } ?: query.length)
+            }
         } finally {
             applyingQuery = false
         }
@@ -756,7 +820,7 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
     private fun focusSearchBar() {
         if (!gateOpen) return
         view?.post {
-            if (!isAdded) return@post
+            if (!isAdded || isHidden) return@post
             val bar = findSearchBar(view) ?: return@post
             prepareSearchField(bar)
             if ((activity as? MainActivity)?.isMainPaneOpen() != true) return@post
@@ -816,15 +880,19 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         if (keyboard != null) return
         val frame = root as? FrameLayout ?: return
         val board = SearchKeyboardView(requireContext())
+        board.onPhone = { phone?.show() }
         board.onKey = { onSearchKey(it) }
         board.onSuggestion = { fillFromSuggestion(it) }
+        board.onCollapse = { collapseKeyboard() }
         frame.addView(
             board,
             FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM,
-            ),
+            ).apply {
+                topMargin = resources.getDimensionPixelSize(R.dimen.search_header_height)
+            },
         )
         keyboard = board
     }
@@ -840,25 +908,26 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
     }
 
     private fun onSearchKey(key: SearchKey) {
-        val editor = findSearchBar(view)?.let { findSearchEditor(it) } ?: return
+        val bar = findSearchBar(view) ?: return
+        val editor = findSearchEditor(bar) ?: return
         when (key) {
             SearchKey.Submit -> submitFromKeyboard(editor)
             SearchKey.Backspace, SearchKey.Clear, is SearchKey.Glyph -> {
                 val current = editor.text?.toString().orEmpty()
-                val start = editor.selectionStart.let { if (it < 0) current.length else it }
-                val end = editor.selectionEnd.let { if (it < 0) start else it }
-                val edit = SearchInputLanguageSwitch.apply(current, start, end, key) ?: return
+                val edit = SearchInputLanguageSwitch.apply(current, editor.selectionStart, editor.selectionEnd, key)
+                    ?: return
                 editor.setText(edit.text)
-                editor.setSelection(edit.cursor.coerceIn(0, edit.text.length))
+                bar.placeCursor(edit.cursor)
                 refreshSuggestionStrip()
             }
         }
     }
 
     private fun fillFromSuggestion(suggestion: String) {
-        val editor = findSearchBar(view)?.let { findSearchEditor(it) } ?: return
+        val bar = findSearchBar(view) ?: return
+        val editor = findSearchEditor(bar) ?: return
         editor.setText(suggestion)
-        editor.setSelection(suggestion.length)
+        bar.placeCursor(suggestion.length)
         refreshSuggestionStrip()
     }
 
@@ -867,6 +936,24 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         if (!isAdded) return
         val query = findSearchBar(view)?.let { findSearchEditor(it) }?.text?.toString().orEmpty()
         board.setSuggestions(SearchSuggestionRank.rank(query, viewModel.recentQueries.value))
+    }
+
+    private fun submitFromPhone(query: String): Boolean {
+        val main = activity as? MainActivity ?: return false
+        if (!isResumed || !isVisible || !gateOpen || applyingQuery ||
+            parentFragmentManager.findFragmentById(R.id.content_frame) !== this
+        ) return false
+
+        if (errorTag == "err_nothing" && parentFragmentManager.findFragmentById(R.id.overlay_frame)?.tag == errorTag) {
+            main.popOverlay(notifyDismiss = false)
+            errorTag = null
+        }
+        if (main.findViewById<View>(R.id.overlay_frame).isShown || errorTag != null) return false
+        if (!main.isMainPaneOpen()) main.enterMainFromSidebar()
+        if (!main.isMainPaneOpen()) return false
+        lastSubmittedQuery = query
+        applySearchQuery(query, true)
+        return true
     }
 
     private fun submitFromKeyboard(editor: EditText) {
@@ -898,16 +985,8 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
     private fun findSearchEditor(bar: SearchBar): EditText? =
         bar.findViewById(androidx.leanback.R.id.lb_search_text_editor)
 
-    private fun findSearchBar(root: View?): SearchBar? {
-        if (root is SearchBar) return root
-        if (root is android.view.ViewGroup) {
-            for (i in 0 until root.childCount) {
-                val found = findSearchBar(root.getChildAt(i))
-                if (found != null) return found
-            }
-        }
-        return null
-    }
+    private fun findSearchBar(root: View?): PinnedSearchBar? =
+        root?.findViewById(androidx.leanback.R.id.lb_search_bar)
 
     companion object {
         private const val ROW_LANG = 10L

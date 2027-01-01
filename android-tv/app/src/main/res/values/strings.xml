@@ -64,6 +64,7 @@
     <string name="search_key_clear">clear</string>
     <string name="search_key_delete">delete</string>
     <string name="search_key_submit">Search</string>
+    <string name="search_key_collapse">Hide keyboard</string>
     <string name="search_loading">Searching…</string>
     <string name="search_normalizing">Normalizing releases (%1$s)…</string>
     <string name="search_normalizing_generic">Loading details…</string>
@@ -396,4 +397,10 @@
     <string name="track_unavailable">%1$s · unsupported</string>
     <string name="transfer_no_sources">No sources · %1$d%%</string>
     <string name="transfer_stopped_short">Stopped</string>
+    <string name="search_phone">Phone · QR</string>
+    <string name="search_phone_title">Search from your phone</string>
+    <string name="search_phone_help">Scan the code on your home Wi-Fi. Type a title or use the microphone on your phone keyboard.\n\nBookmark the page for next time. It works while Search is open.</string>
+    <string name="search_phone_close">Close</string>
+    <string name="search_phone_revoke">Disable phone search and revoke links</string>
+    <string name="search_phone_failure">Cannot connect. Check the home network and reopen the QR code.</string>
 </resources>

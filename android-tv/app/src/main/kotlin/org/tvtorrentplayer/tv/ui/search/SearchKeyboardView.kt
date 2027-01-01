@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.ColorStateList
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -13,9 +14,12 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
 
     var onKey: (SearchKey) -> Unit = {}
     var onSuggestion: (String) -> Unit = {}
+    var onCollapse: () -> Unit = {}
+    var onPhone: () -> Unit = {}
 
     private var language: SearchInputLanguage = SearchInputLanguage.English
     private var holdingFocus = false
+    private val keys = SearchKeyboardSize(resources)
     private val strip = SearchSuggestionStrip(context)
     private val letterHost: LinearLayout
     private val englishKey: TextView
@@ -28,8 +32,7 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
         isFocusable = false
         descendantFocusability = FOCUS_AFTER_DESCENDANTS
         setBackgroundResource(R.drawable.bg_search_keyboard)
-        val pad = dp(8)
-        setPadding(pad, pad, pad, pad + dp(6))
+        setPadding(keys.padding, keys.padding, keys.padding, keys.bottomPadding)
         strip.onSuggestion = { text -> onSuggestion(text) }
         addView(
             strip,
@@ -78,7 +81,21 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
         row.addView(englishKey, fixedKey(72))
         row.addView(bar())
         row.addView(russianKey, fixedKey(72))
+        val phone = keyFace(context.getString(R.string.search_phone)).apply {
+            id = R.id.search_key_phone
+            setPaddingRelative(dp(12), 0, dp(12), 0)
+            setOnClickListener { onPhone() }
+        }
+        row.addView(phone, LayoutParams(LayoutParams.WRAP_CONTENT, keys.height).withKeyMargin())
         row.addView(View(context), LinearLayout.LayoutParams(0, 0, 1f))
+        val collapse = keyFace(context.getString(R.string.search_key_collapse)).apply {
+            id = R.id.search_key_collapse
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_keyboard_collapse, 0, 0, 0)
+            compoundDrawablePadding = dp(6)
+            setPaddingRelative(dp(12), 0, dp(12), 0)
+            setOnClickListener { onCollapse() }
+        }
+        row.addView(collapse, LayoutParams(LayoutParams.WRAP_CONTENT, keys.height).withKeyMargin())
         return row
     }
 
@@ -119,6 +136,8 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
 
     private fun actionRow(): LinearLayout {
         val row = row()
+        val compact = resources.configuration.screenWidthDp < 700
+        fun actionSize(width: Int) = if (compact) weightKey() else fixedKey(width)
         row.addView(
             keyFace(context.getString(R.string.search_key_space)).apply {
                 setOnClickListener { onKey(SearchKey.Glyph(" ")) }
@@ -129,20 +148,27 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
             keyFace(context.getString(R.string.search_key_clear)).apply {
                 setOnClickListener { onKey(SearchKey.Clear) }
             },
-            fixedKey(148),
+            actionSize(148),
         )
         row.addView(
             keyFace(context.getString(R.string.search_key_delete)).apply {
                 setOnClickListener { onKey(SearchKey.Backspace) }
             },
-            fixedKey(112),
+            actionSize(112),
         )
         row.addView(
             keyFace(context.getString(R.string.search_key_submit)).apply {
                 setOnClickListener { onKey(SearchKey.Submit) }
             },
-            fixedKey(120),
+            actionSize(120),
         )
+        for (i in 0 until row.childCount) {
+            row.getChildAt(i).setOnKeyListener { _, code, event ->
+                if (code != KeyEvent.KEYCODE_DPAD_DOWN) return@setOnKeyListener false
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) onCollapse()
+                true
+            }
+        }
         return row
     }
 
@@ -156,7 +182,7 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
             isFocusable = true
             isFocusableInTouchMode = true
             isClickable = true
-            minHeight = dp(40)
+            minHeight = keys.height
             minimumWidth = 0
             includeFontPadding = false
         }
@@ -194,16 +220,15 @@ class SearchKeyboardView(context: Context) : LinearLayout(context) {
     }
 
     private fun weightKey(): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(0, dp(40), 1f).withKeyMargin()
+        return LinearLayout.LayoutParams(0, keys.height, 1f).withKeyMargin()
     }
 
     private fun fixedKey(widthDp: Int): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(dp(widthDp), dp(40)).withKeyMargin()
+        return LinearLayout.LayoutParams(dp(widthDp), keys.height).withKeyMargin()
     }
 
     private fun LinearLayout.LayoutParams.withKeyMargin(): LinearLayout.LayoutParams {
-        val margin = dp(3)
-        setMargins(margin, margin, margin, margin)
+        setMargins(keys.margin, keys.margin, keys.margin, keys.margin)
         return this
     }
 
