@@ -728,6 +728,12 @@ class MainActivity : FragmentActivity() {
         if (event.action == KeyEvent.ACTION_DOWN && pullFocusIntoOpenTitle(event.keyCode)) {
             return true
         }
+        if (event.action == KeyEvent.ACTION_DOWN && remoteKey == SidebarFocus.Key.Left &&
+            isOuterSearchShortcut(binding.contentFrame.findFocus())
+        ) {
+            leaveToSidebar()
+            return true
+        }
         if (event.action != KeyEvent.ACTION_DOWN || pane != SidebarFocus.Pane.Sidebar) {
             return super.dispatchKeyEvent(event)
         }
@@ -781,13 +787,19 @@ class MainActivity : FragmentActivity() {
         return binding.contentFrame.findViewById(androidx.leanback.R.id.container_list)
     }
 
+    private fun isOuterSearchShortcut(focused: View?): Boolean = when (focused?.id) {
+        R.id.search_voice -> true
+        R.id.search_qr_shortcut -> !isFocusTarget(binding.contentFrame.findViewById(R.id.search_voice))
+        else -> false
+    }
+
     private fun mainFocusSearch(focused: View, direction: Int, key: SidebarFocus.Key): View {
         keyboardFocus(focused, direction, key)?.let { return it }
-        if (key == SidebarFocus.Key.Left && (focused.id == R.id.search_qr_shortcut || focused.id == R.id.search_voice)) {
+        if (key == SidebarFocus.Key.Left) {
+            if (isOuterSearchShortcut(focused)) return selectedHeaderView() ?: binding.headersContainer
             if (focused.id == R.id.search_qr_shortcut) {
-                binding.contentFrame.findViewById<View>(R.id.search_voice)?.takeIf { it.isShown }?.let { return it }
+                return binding.contentFrame.findViewById(R.id.search_voice)
             }
-            return selectedHeaderView() ?: binding.headersContainer
         }
         if (key == SidebarFocus.Key.Down && isSearchEditor(focused)) {
             val english = binding.contentFrame.findViewById<View>(R.id.search_lang_en)
