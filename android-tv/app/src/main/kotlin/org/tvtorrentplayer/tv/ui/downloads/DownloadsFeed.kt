@@ -17,7 +17,12 @@ import org.tvtorrentplayer.tv.download.TransferMeter
 import org.tvtorrentplayer.tv.download.TransferPhase
 
 internal data class DownloadRow(val item: DownloadItem, val title: DownloadTitle, val deleting: Boolean)
-internal data class DownloadList(val rows: List<DownloadRow>, val loading: Boolean, val nodeUnavailable: Boolean)
+internal data class DownloadList(
+    val rows: List<DownloadRow>,
+    val loading: Boolean,
+    val nodeUnavailable: Boolean,
+    val phonePreparing: Boolean = false,
+)
 
 internal class DownloadsFeed(private val app: TvApplication, private val transfers: ReleaseTransfers) {
     private data class NodeList(
@@ -37,7 +42,7 @@ internal class DownloadsFeed(private val app: TvApplication, private val transfe
                 val linked = if (title.selected.url == item.releaseUrl) item else item.copy(releaseUrl = title.selected.url)
                 DownloadRow(linked, title, pending.any { it.deleting && it.overlaps(linked.work) })
             }
-            DownloadList(rows, node.loading, node.unavailable)
+            DownloadList(rows, node.loading, node.unavailable, pending.any { it.fromPhone })
         }.distinctUntilChanged().collect { emit(it) }
     }.flowOn(Dispatchers.IO)
 

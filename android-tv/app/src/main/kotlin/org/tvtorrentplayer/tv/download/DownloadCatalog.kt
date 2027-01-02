@@ -6,7 +6,9 @@ import java.io.File
 private val infoHashPattern = Regex("[0-9a-fA-F]{40}")
 internal fun validDownloadHash(hash: String) = hash.matches(infoHashPattern)
 
-internal fun downloadUrl(hash: String) = "tvtp://download/${hash.lowercase()}"
+private const val DOWNLOAD_PREFIX = "tvtp://download/"
+internal fun downloadUrl(hash: String) = DOWNLOAD_PREFIX + hash.lowercase()
+internal fun isDownloadUrl(url: String) = url.startsWith(DOWNLOAD_PREFIX)
 internal fun LibraryEntry.matchesRelease(url: String) = url.isNotBlank() &&
     (url == releaseUrl || url == downloadUrl(infoHash))
 

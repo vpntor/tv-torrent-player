@@ -1,6 +1,5 @@
 package org.tvtorrentplayer.tv.ui.downloads
 
-import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -11,6 +10,7 @@ import org.tvtorrentplayer.tv.R
 import org.tvtorrentplayer.tv.databinding.ItemDownloadBinding
 import org.tvtorrentplayer.tv.download.TransferPhase
 import org.tvtorrentplayer.tv.ui.PosterBinding
+import org.tvtorrentplayer.tv.ui.details.ReleaseDetailsModel
 import org.tvtorrentplayer.tv.ui.details.TransferUi
 
 internal class DownloadsAdapter(
@@ -41,7 +41,7 @@ internal class DownloadsAdapter(
         val count = item.status.files.size
         val meta = listOfNotNull(
             item.sizeBytes?.let {
-                val size = Formatter.formatShortFileSize(context, it)
+                val size = ReleaseDetailsModel.sizeLabel(it)
                 if (item.status.total.partial) res.getString(R.string.downloads_buffer, size) else size
             },
             title.edition.takeIf { it.isNotBlank() },

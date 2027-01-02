@@ -28,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import org.tvtorrentplayer.tv.download.TransferStart
 import org.tvtorrentplayer.tv.download.TransferWork
 import org.tvtorrentplayer.tv.download.transferMetadata
+import org.tvtorrentplayer.tv.download.isDownloadUrl
 import org.tvtorrentplayer.tv.MainActivity
 import org.tvtorrentplayer.tv.R
 import org.tvtorrentplayer.tv.TvApplication
@@ -54,7 +55,6 @@ import org.tvtorrentplayer.tv.trailer.TmdbTrailerClient
 import org.tvtorrentplayer.tv.trailer.TmdbTrailerHttp
 import org.tvtorrentplayer.tv.trailer.TrailerOpener
 import org.tvtorrentplayer.tv.trailer.TrailerQuery
-import java.util.Locale
 
 class ReleaseDetailsFragment : Fragment() {
 
@@ -383,11 +383,11 @@ class ReleaseDetailsFragment : Fragment() {
         showFact(root.findViewById(R.id.details_audio), facts.audio) {
             getString(R.string.details_audio_label, it)
         }
-        root.findViewById<TextView>(R.id.details_seeders).text = getString(
-            R.string.search_seeders_leechers,
-            member.seeders,
-            member.leechers,
-        )
+        root.findViewById<TextView>(R.id.details_seeders).apply {
+
+            visibility = if (isDownloadUrl(member.url)) View.GONE else View.VISIBLE
+            text = getString(R.string.search_seeders_leechers, member.seeders, member.leechers)
+        }
         val playDetail = ReleaseDetailsModel.playButtonDetail(member)
         val playText =
             if (playDetail.isBlank()) getString(R.string.details_play)
@@ -1354,16 +1354,7 @@ class ReleaseDetailsFragment : Fragment() {
         codecStore.unsupportedVideo(member)?.let { listOf(it) }
             ?: ReleaseListCodecSplit.missingDisplayNames(member, advertisedDecoders)
 
-    private fun formatSize(member: ReleaseMember): String {
-        member.sizeBytes?.let { bytes ->
-            val gb = bytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
-            return String.format(Locale.getDefault(), "%.2f GB", gb)
-        }
-        member.record?.fileSizeGb?.let { gb ->
-            return String.format(Locale.getDefault(), "%.2f GB", gb)
-        }
-        return "—"
-    }
+    private fun formatSize(member: ReleaseMember): String = ReleaseDetailsModel.sizeLabel(member) ?: "—"
 
     fun currentReleaseUrl(): String {
         if (members.isEmpty()) return ""

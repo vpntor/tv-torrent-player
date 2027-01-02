@@ -404,9 +404,17 @@
     <string name="transfer_no_sources">Нет источников · %1$d%%</string>
     <string name="transfer_stopped_short">Остановлено</string>
     <string name="search_phone">С телефона · QR</string>
-    <string name="search_phone_title">Поиск с телефона</string>
-    <string name="search_phone_help">Подключитесь к домашнему Wi-Fi и отсканируйте код. Введите название или нажмите микрофон на клавиатуре телефона.\n\nСохраните страницу в закладках. Она работает, пока открыт поиск.</string>
+    <string name="search_voice">Голосовой поиск</string>
+    <string name="search_voice_unavailable">Голосовой поиск недоступен. Воспользуйтесь телефоном или клавиатурой.</string>
+    <string name="phone_download_preparing">Получаем список файлов по ссылке…</string>
+    <string name="phone_download_added">Добавлено в «Загрузки»</string>
+    <string name="phone_download_exists">Уже есть в «Загрузках»</string>
+    <string name="phone_download_metadata">Не удалось получить список файлов. Проверьте ссылку и наличие раздающих.</string>
+    <string name="phone_download_video">В раздаче нет подходящих видеофайлов</string>
+    <string name="phone_download_link">Не удалось открыть файл .torrent. Нужна прямая общедоступная ссылка или magnet-ссылка.</string>
+    <string name="search_phone_title">Поиск и загрузки с телефона</string>
+    <string name="search_phone_help">Подключитесь к домашнему Wi-Fi и отсканируйте код. Введите или продиктуйте название либо вставьте magnet-ссылку или прямую ссылку на файл .torrent.\n\nСохраните страницу в закладках. Она работает, пока открыт поиск.</string>
     <string name="search_phone_close">Закрыть</string>
-    <string name="search_phone_revoke">Отключить ввод и отменить все ссылки</string>
+    <string name="search_phone_revoke">Отключить доступ с телефона и отозвать ссылки</string>
     <string name="search_phone_failure">Нет подключения. Проверьте домашнюю сеть и откройте QR-код снова.</string>
 </resources>

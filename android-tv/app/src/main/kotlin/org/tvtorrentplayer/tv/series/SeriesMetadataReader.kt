@@ -25,6 +25,19 @@ class SeriesMetadataReader(
         }
         val bytes = fetch(magnet) ?: return null
         val meta = decode(bytes) ?: return null
+        if (known != null && meta.infoHash != known) return null
+        return remember(meta)
+    }
+
+    internal fun fromFile(bytes: ByteArray): Pair<TorrentMetadata, String>? {
+        val info = parse(bytes) ?: return null
+        val meta = decode(bytes, info) ?: return null
+        val magnet = info.makeMagnetUri()
+        if (InfoHashHex.fromMagnet(magnet) != meta.infoHash) return null
+        return remember(meta) to magnet
+    }
+
+    private fun remember(meta: TorrentMetadata): TorrentMetadata {
         cacheDir.mkdirs()
         File(cacheDir, "${meta.infoHash}.torrent").writeBytes(meta.torrentBytes)
         return meta
@@ -40,20 +53,22 @@ class SeriesMetadataReader(
     fun saved(hash: String, source: File): TorrentMetadata? =
         if (!source.isFile) null else decode(source.readBytes())?.takeIf { it.infoHash.equals(hash, true) }
 
-    private fun decode(bytes: ByteArray): TorrentMetadata? {
-        val info = try {
-            TorrentInfo(bytes)
-        } catch (e: Exception) {
-            diagnostic { Log.w(TAG, "torrent info ${e.javaClass.simpleName}") }
-            return null
-        }
+    private fun parse(bytes: ByteArray): TorrentInfo? = try {
+        TorrentInfo(bytes).takeIf { it.isValid }
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun decode(bytes: ByteArray): TorrentMetadata? = parse(bytes)?.let { decode(bytes, it) }
+
+    private fun decode(bytes: ByteArray, info: TorrentInfo): TorrentMetadata? {
+        val hash = info.infoHashV1().toString().lowercase()
+        if (hash.isBlank() || hash.all { it == '0' }) return null
         val storage = info.files()
         val files = ArrayList<TorrentFileMeta>(storage.numFiles())
         for (index in 0 until storage.numFiles()) {
             files.add(TorrentFileMeta(index, storage.filePath(index), storage.fileSize(index)))
         }
-        val hash = info.infoHashV1().toString().lowercase()
-        if (hash.isBlank()) return null
         return TorrentMetadata(hash, files, bytes)
     }
 

@@ -8,18 +8,25 @@
 <style>
 :root{color-scheme:dark;background:#0b0d10;color:#f4f1ea;font:17px/1.5 system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:auto;padding:clamp(24px,8vh,84px) 22px;max-width:480px}
+body{margin:auto;padding:clamp(24px,8vh,84px) 22px;max-width:500px}
 header{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#e8a54b}
-h1{font-size:28px;line-height:1.15;letter-spacing:-.025em;margin:30px 0 16px}
+h1{font-size:clamp(24px,6.7vw,30px);line-height:1.2;letter-spacing:-.025em;margin:32px 0 16px}
 input,button{display:block;font:inherit;font-size:18px;width:100%;min-height:56px;padding:12px 16px;border-radius:12px}
-input{background:#1a2028;border:1px solid #455060;color:white}
-input:focus{outline:2px solid #e8a54b}
-button{background:#e8a54b;color:#1a1408;font-weight:700;border:none}
+input{background:#1a2028;border:1px solid #455060;color:white;min-width:0}
+input:focus,button:focus-visible{outline:2px solid #e8a54b;outline-offset:2px}
+button{background:#e8a54b;color:#1a1408;font-weight:700;border:none;display:flex;align-items:center;justify-content:center;gap:10px}
+button svg{width:22px;height:22px;flex:none}
+.link #find,form:not(.link) #download{display:none}
 button:disabled{opacity:.55}
 p{font-size:15px;color:#b7c0cc;margin:14px 0 22px}
-#status{color:#81c784;font-weight:600}
+#selection{margin:16px 0 0;font-weight:650;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#selection:empty{display:none}
+#selection:not(:empty)+p{margin-top:6px}
+#status{color:#81c784;font-weight:600;overflow-wrap:anywhere}
+#status.wait{color:#e8a54b}
 #status.error{color:#ffac97}
 footer{border-top:1px solid #2a3340;padding-top:18px;color:#a8b0bc;font-size:14px}
+@media(max-width:360px){body{padding:24px 16px}button{font-size:16px;padding-inline:10px}}
 </style>
 <script src="/search.js" defer></script>
 </head>
@@ -27,9 +34,16 @@ footer{border-top:1px solid #2a3340;padding-top:18px;color:#a8b0bc;font-size:14p
 <header><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="22" height="15" rx="3"/><path d="M8 21h8"/><path d="M10 8v5l4-2.5z" fill="currentColor"/></svg>TV Torrent Player</header>
 <form>
 <h1><label for="query"></label></h1>
-<input id="query" type="search" maxlength="200" required enterkeyhint="search" autocomplete="off" aria-describedby="hint">
+<input id="query" type="search" required enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="selection hint">
+<div id="selection" dir="auto"></div>
 <p id="hint"></p>
-<button disabled></button>
+<button disabled>
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <g id="find"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></g>
+    <path id="download" d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+  </svg>
+  <span></span>
+</button>
 <p id="status" role="status"></p>
 </form>
 <footer></footer>

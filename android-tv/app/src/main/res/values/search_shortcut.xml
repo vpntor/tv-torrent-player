@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="SearchShortcut">
+        <item name="android:layout_width">52dp</item>
+        <item name="android:layout_height">52dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:background">@drawable/bg_search_shortcut</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusedByDefault">false</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:tint">@color/search_shortcut_tint</item>
+        <item name="android:nextFocusDown">@id/lb_search_text_editor</item>
+    </style>
+</resources>

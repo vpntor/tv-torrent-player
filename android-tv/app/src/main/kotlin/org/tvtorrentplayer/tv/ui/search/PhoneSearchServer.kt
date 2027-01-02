@@ -9,6 +9,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.receiveChannel
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytes
+import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
@@ -17,6 +18,8 @@ import java.net.Inet4Address
 import java.util.Base64
 import java.security.SecureRandom
 import kotlinx.coroutines.withTimeoutOrNull
+import org.tvtorrentplayer.tv.download.PhoneDownloadStatus
+import org.tvtorrentplayer.tv.download.PhoneTorrentLink
 
 internal class PhoneSearchServer(
     address: Inet4Address,
@@ -24,6 +27,8 @@ internal class PhoneSearchServer(
     private val page: ByteArray,
     private val script: ByteArray,
     port: Int = 38742,
+    private val download: suspend (PhoneTorrentLink) -> String? = { null },
+    private val status: suspend (String) -> PhoneDownloadStatus? = { null },
     private val submit: suspend (String) -> Boolean,
 ) {
     init {
@@ -38,7 +43,24 @@ internal class PhoneSearchServer(
         routing {
             get("/") { serve(call, page, ContentType.Text.Html) }
             get("/search.js") { serve(call, script, ContentType.Application.JavaScript) }
-            post("/search") { call.respond(accept(call)) }
+            post("/search") {
+                val query = body(call, 1024) ?: return@post
+
+                if (query.length > 200 || PhoneTorrentLink.looksLikeLink(query)) {
+                    call.respond(HttpStatusCode.BadRequest)
+                } else call.respond(if (submit(query)) HttpStatusCode.Accepted else HttpStatusCode.Conflict)
+            }
+            post("/download") {
+                val text = body(call, 32768) ?: return@post
+                val link = PhoneTorrentLink.parse(text) ?: return@post call.respond(HttpStatusCode.BadRequest)
+                val ticket = download(link) ?: return@post call.respond(HttpStatusCode.Conflict)
+                call.respondText(ticket, ContentType.Text.Plain, HttpStatusCode.Accepted)
+            }
+            post("/download/status") {
+                val ticket = body(call, 64) ?: return@post
+                val result = status(ticket) ?: return@post call.respond(HttpStatusCode.NotFound)
+                call.respondText(result.name, ContentType.Text.Plain)
+            }
         }
     }
 
@@ -63,21 +85,31 @@ internal class PhoneSearchServer(
         call.respondBytes(bytes, type)
     }
 
-    private suspend fun accept(call: ApplicationCall): HttpStatusCode {
+    private suspend fun body(call: ApplicationCall, limit: Int): String? {
+        call.response.headers.append("Cache-Control", "no-store")
         val headers = call.request.headers
         if (headers["Host"] != host || headers["Origin"] != "http://$host" ||
             headers["X-TV-Search"] != token
-        ) return HttpStatusCode.Forbidden
-        val length = headers["Content-Length"]?.toIntOrNull() ?: 0
-        if (length !in 1..1024 || headers["Transfer-Encoding"] != null) return HttpStatusCode.BadRequest
-        val bytes = ByteArray(length)
-        withTimeoutOrNull(2500) { call.receiveChannel().readFully(bytes, 0, length) }
-            ?: return HttpStatusCode.RequestTimeout
-        val query = bytes.decodeToString().trim()
-        if (query.length !in 1..200 || query.any { it.isISOControl() || it == '\uFFFD' }) {
-            return HttpStatusCode.BadRequest
+        ) {
+            call.respond(HttpStatusCode.Forbidden)
+            return null
         }
-        return if (submit(query)) HttpStatusCode.Accepted else HttpStatusCode.Conflict
+        val length = headers["Content-Length"]?.toIntOrNull() ?: 0
+        if (length !in 1..limit || headers["Transfer-Encoding"] != null) {
+            call.respond(HttpStatusCode.BadRequest)
+            return null
+        }
+        val bytes = ByteArray(length)
+        if (withTimeoutOrNull(2500) { call.receiveChannel().readFully(bytes, 0, length) } == null) {
+            call.respond(HttpStatusCode.RequestTimeout)
+            return null
+        }
+        val text = bytes.decodeToString().trim()
+        if (text.isEmpty() || text.any { it.isISOControl() || it == '\uFFFD' }) {
+            call.respond(HttpStatusCode.BadRequest)
+            return null
+        }
+        return text
     }
 
     companion object {

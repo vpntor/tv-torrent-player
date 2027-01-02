@@ -404,9 +404,17 @@
     <string name="transfer_no_sources">Немає джерел · %1$d%%</string>
     <string name="transfer_stopped_short">Зупинено</string>
     <string name="search_phone">З телефона · QR</string>
-    <string name="search_phone_title">Пошук з телефона</string>
-    <string name="search_phone_help">Підключіться до домашнього Wi-Fi та відскануйте код. Введіть назву або натисніть мікрофон на клавіатурі телефона.\n\nЗбережіть сторінку в закладках. Вона працює, поки відкрито пошук.</string>
+    <string name="search_voice">Голосовий пошук</string>
+    <string name="search_voice_unavailable">Голосовий пошук недоступний. Скористайтеся телефоном або клавіатурою.</string>
+    <string name="phone_download_preparing">Отримуємо список файлів за посиланням…</string>
+    <string name="phone_download_added">Додано до «Завантажень»</string>
+    <string name="phone_download_exists">Уже є в «Завантаженнях»</string>
+    <string name="phone_download_metadata">Не вдалося отримати список файлів. Перевірте посилання та наявність роздавачів.</string>
+    <string name="phone_download_video">У роздачі немає сумісних відеофайлів</string>
+    <string name="phone_download_link">Не вдалося відкрити файл .torrent. Потрібне пряме загальнодоступне посилання або magnet-посилання.</string>
+    <string name="search_phone_title">Пошук і завантаження з телефона</string>
+    <string name="search_phone_help">Підключіться до домашнього Wi-Fi і відскануйте код. Введіть або продиктуйте назву чи вставте magnet-посилання або пряме посилання на файл .torrent.\n\nЗбережіть сторінку в закладках. Вона працює, поки відкрито пошук.</string>
     <string name="search_phone_close">Закрити</string>
-    <string name="search_phone_revoke">Вимкнути ввід і скасувати всі посилання</string>
+    <string name="search_phone_revoke">Вимкнути доступ із телефона й відкликати посилання</string>
     <string name="search_phone_failure">Немає підключення. Перевірте домашню мережу та відкрийте QR-код ще раз.</string>
 </resources>

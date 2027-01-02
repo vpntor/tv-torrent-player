@@ -129,6 +129,7 @@ class DownloadsFragment : Fragment(R.layout.fragment_downloads) {
             if (!missing) failure = null
         }
         val message = failure ?: when {
+            list.phonePreparing -> R.string.phone_download_preparing
             list.nodeUnavailable -> R.string.error_node_unavailable
             list.loading -> R.string.downloads_node_loading
             else -> null

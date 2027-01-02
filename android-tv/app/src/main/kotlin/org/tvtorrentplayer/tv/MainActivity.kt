@@ -651,8 +651,8 @@ class MainActivity : FragmentActivity() {
             if (focused == null) return@setOnFocusSearchListener null
             val key = SidebarFocus.keyForFocusDirection(direction) ?: return@setOnFocusSearchListener null
             when {
-                isUnder(binding.headersContainer, focused) ->
-                    sidebarFocusSearch(focused, key)
+
+                isUnder(binding.headersContainer, focused) -> focused
                 isUnder(binding.contentFrame, focused) ->
                     mainFocusSearch(focused, direction, key)
                 else -> null
@@ -665,6 +665,11 @@ class MainActivity : FragmentActivity() {
             ): Boolean = false
 
             override fun onRequestChildFocus(child: View, focused: View) {
+
+                if (child === binding.headersContainer) {
+                    if (pane == SidebarFocus.Pane.Main) blockMainPane()
+                    return
+                }
                 if (pane != SidebarFocus.Pane.Sidebar) return
                 if (!isUnder(binding.contentFrame, focused)) return
                 if (openTitlePage() != null) return
@@ -751,16 +756,6 @@ class MainActivity : FragmentActivity() {
         return headers.step(delta)
     }
 
-    private fun sidebarFocusSearch(focused: View, key: SidebarFocus.Key): View {
-        val next = SidebarFocus.nextPane(SidebarFocus.Pane.Sidebar, key)
-        if (next != SidebarFocus.Pane.Main) return focused
-        return if (focusMainEntry()) {
-            binding.browseFrame.findFocus() ?: binding.contentFrame
-        } else {
-            focused
-        }
-    }
-
     private fun keyboardFocus(focused: View, direction: Int, key: SidebarFocus.Key): View? {
         val keyboard = binding.contentFrame.findViewById<ViewGroup>(R.id.search_keyboard) ?: return null
         if (!keyboard.isShown || !isUnder(keyboard, focused)) return null
@@ -769,10 +764,7 @@ class MainActivity : FragmentActivity() {
         return when (key) {
             SidebarFocus.Key.Up -> searchEditor()?.takeIf { it.isFocusable } ?: focused
             SidebarFocus.Key.Down -> resultsList()?.takeIf { it.isShown } ?: focused
-            SidebarFocus.Key.Left -> {
-                blockMainPane()
-                selectedHeaderView() ?: binding.headersContainer
-            }
+            SidebarFocus.Key.Left -> selectedHeaderView() ?: binding.headersContainer
             SidebarFocus.Key.Right, SidebarFocus.Key.Select -> focused
         }
     }
@@ -791,6 +783,12 @@ class MainActivity : FragmentActivity() {
 
     private fun mainFocusSearch(focused: View, direction: Int, key: SidebarFocus.Key): View {
         keyboardFocus(focused, direction, key)?.let { return it }
+        if (key == SidebarFocus.Key.Left && (focused.id == R.id.search_qr_shortcut || focused.id == R.id.search_voice)) {
+            if (focused.id == R.id.search_qr_shortcut) {
+                binding.contentFrame.findViewById<View>(R.id.search_voice)?.takeIf { it.isShown }?.let { return it }
+            }
+            return selectedHeaderView() ?: binding.headersContainer
+        }
         if (key == SidebarFocus.Key.Down && isSearchEditor(focused)) {
             val english = binding.contentFrame.findViewById<View>(R.id.search_lang_en)
             if (english != null && english.isShown && english.isFocusable) return english
@@ -805,7 +803,6 @@ class MainActivity : FragmentActivity() {
             }
         }
         if (inside != null && inside !== focused && isUnder(binding.contentFrame, inside)) return inside
-        blockMainPane()
         return selectedHeaderView() ?: binding.headersContainer
     }
 

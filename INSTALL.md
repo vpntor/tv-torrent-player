@@ -9,11 +9,14 @@
 
 ### Search from a phone
 
-1. Connect the phone and TV to the same trusted home network. In **Search**, open the keyboard and select **Phone · QR** next to EN and RU.
-2. Scan the code with your camera. Type a title in the browser or tap the microphone on your phone keyboard to dictate. Tap **Search on TV**. No extra app is needed.
-3. Bookmark the page. Open Search on the TV before using the bookmark. Scan again if the TV address changes.
+1. Connect your phone and TV to the same trusted home network. On the TV, open **Search**. From the search field, press **Up** and **OK** on the remote. You can also choose **Phone · QR** on the TV keyboard.
+2. Scan the code with your phone. No extra app is needed. If you already have the page open from an earlier version, refresh it.
+3. Enter a title or dictate it using the microphone on your phone keyboard. Tap **Search on TV**. On TVs with a speech recognition app, the microphone button beside the QR button also starts voice search.
+4. To start a download, paste a magnet link or a direct public link to a `.torrent` file in the same field. Tap **Add to Downloads**. The player requests the entire torrent, including all episodes. Open **Downloads** on the TV to watch a film or select an episode.
 
-The page uses unencrypted HTTP on the local network. Keep the link private. Anyone on the network with the link can send titles while Search is open. To invalidate all bookmarks, open **Phone · QR** and select **Disable phone search and revoke links**.
+Use a v1 or hybrid torrent. A web page, a redirect or a file that requires a sign-in will not work as a direct link.
+
+You can bookmark the page. It works while Search is open. Scan the code again if the TV address changes. The page uses unencrypted HTTP on the local network. Anyone on that network with the link can send titles and start downloads. Keep the link private. To revoke it, open the QR dialog and select **Disable phone access and revoke links**.
 
 ## По-русски
 
@@ -24,11 +27,14 @@ The page uses unencrypted HTTP on the local network. Keep the link private. Anyo
 
 ### Поиск с телефона
 
-1. Подключите телефон и телевизор к одной доверенной домашней сети. В разделе «Поиск» откройте клавиатуру и выберите **С телефона · QR** рядом с EN и RU.
-2. Отсканируйте код камерой. Введите название в браузере или продиктуйте его через микрофон на клавиатуре телефона. Нажмите **Найти на телевизоре**. Устанавливать приложение на телефон не нужно.
-3. Сохраните страницу в закладках. Перед повторным использованием откройте поиск на телевизоре. Если адрес телевизора изменился, отсканируйте новый код.
+1. Подключите телефон и телевизор к одной доверенной домашней сети. Откройте **Поиск** на телевизоре. Из строки поиска нажмите **Вверх** и **ОК** на пульте. Можно также выбрать **С телефона · QR** на экранной клавиатуре.
+2. Отсканируйте код камерой телефона. Устанавливать приложение на телефон не нужно. Если страница была открыта до обновления плеера, обновите её.
+3. Введите название или продиктуйте его через микрофон на клавиатуре телефона. Нажмите **Найти на телевизоре**. Если телевизор поддерживает распознавание речи, рядом с кнопкой QR-кода появится кнопка микрофона для голосового поиска.
+4. Для скачивания вставьте в то же поле magnet-ссылку или прямую общедоступную ссылку на файл `.torrent`. Нажмите **Добавить в загрузки**. Плеер начнёт скачивать всю раздачу, включая все серии. Чтобы посмотреть фильм или выбрать серию, откройте **Загрузки** на телевизоре.
 
-Страница передаёт данные по домашней сети без шифрования. Не передавайте ссылку другим людям. Пока открыт поиск, любой участник сети с этой ссылкой может отправлять запросы. Чтобы отменить все ссылки, выберите **С телефона · QR → Отключить ввод и отменить все ссылки**.
+Поддерживаются торренты первой версии и гибридные торренты. Ссылка должна вести прямо к файлу, без перенаправлений и входа в учётную запись.
+
+Страницу можно сохранить в закладках. Она работает, пока на телевизоре открыт поиск. Если адрес телевизора изменился, отсканируйте новый код. Данные передаются по домашней сети без шифрования. Любой участник сети с этой ссылкой может искать фильмы и добавлять загрузки. Храните ссылку в тайне. Чтобы отозвать её, откройте окно с QR-кодом и выберите **Отключить доступ с телефона и отозвать ссылки**.
 
 ### Прямая ссылка на установочный файл
 

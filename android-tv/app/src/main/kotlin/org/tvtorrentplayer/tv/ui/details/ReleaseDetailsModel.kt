@@ -1,6 +1,7 @@
 package org.tvtorrentplayer.tv.ui.details
 
 import org.tvtorrentplayer.tv.network.NormalizedRecord
+import org.tvtorrentplayer.tv.rutracker.formatTorrentSize
 import org.tvtorrentplayer.tv.search.ReleaseMember
 import org.tvtorrentplayer.tv.searchparse.SearchParseAlgo
 import java.util.Locale
@@ -110,12 +111,16 @@ object ReleaseDetailsModel {
             .filter { it.isNotBlank() }
             .joinToString(" · ")
 
+    fun sizeLabel(bytes: Long): String =
+        if (bytes < 1024L * 1024 * 1024) formatTorrentSize(bytes)
+        else gigabytes(bytes.toDouble() / (1024.0 * 1024.0 * 1024.0))
+
     fun sizeLabel(member: ReleaseMember): String? {
-        val gb = member.sizeBytes?.takeIf { it > 0L }?.let { bytes ->
-            bytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
-        } ?: member.record?.fileSizeGb?.takeIf { it > 0.0 } ?: return null
-        return String.format(Locale.getDefault(), "%.2f GB", gb)
+        member.sizeBytes?.takeIf { it > 0L }?.let { return sizeLabel(it) }
+        return member.record?.fileSizeGb?.takeIf { it > 0.0 }?.let(::gigabytes)
     }
+
+    private fun gigabytes(gb: Double) = String.format(Locale.getDefault(), "%.2f GB", gb)
 
     fun seriesChip(titleRaw: String): String? {
         val mark = SearchParseAlgo.parseSeasonMark(titleRaw)

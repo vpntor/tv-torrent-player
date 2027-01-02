@@ -128,6 +128,7 @@ class TvApplication : Application() {
 
     val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     internal val transferQueue = org.tvtorrentplayer.tv.download.TransferQueue(applicationScope)
+    internal val phoneDownloads by lazy { org.tvtorrentplayer.tv.download.PhoneDownloads(this) }
     internal val updates by lazy { org.tvtorrentplayer.tv.update.UpdateController(this) }
 
     internal fun busyForUpdate() = playbackInProgress.get() || playbackCleanup?.isActive == true ||

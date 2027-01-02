@@ -398,9 +398,17 @@
     <string name="transfer_no_sources">No sources · %1$d%%</string>
     <string name="transfer_stopped_short">Stopped</string>
     <string name="search_phone">Phone · QR</string>
-    <string name="search_phone_title">Search from your phone</string>
-    <string name="search_phone_help">Scan the code on your home Wi-Fi. Type a title or use the microphone on your phone keyboard.\n\nBookmark the page for next time. It works while Search is open.</string>
+    <string name="search_voice">Voice search</string>
+    <string name="search_voice_unavailable">Voice search is unavailable. Use the phone or keyboard.</string>
+    <string name="phone_download_preparing">Getting the file list from the link…</string>
+    <string name="phone_download_added">Added to Downloads</string>
+    <string name="phone_download_exists">Already in Downloads</string>
+    <string name="phone_download_metadata">Could not get the file list. Check the link and available peers.</string>
+    <string name="phone_download_video">No playable video in this torrent</string>
+    <string name="phone_download_link">Could not open the direct .torrent link. Use a public file URL or a magnet link.</string>
+    <string name="search_phone_title">Search or download from your phone</string>
+    <string name="search_phone_help">Scan on your home Wi-Fi. Type or dictate a title, or paste a magnet link or a direct .torrent file link.\n\nSave this page for next time. It works while Search is open.</string>
     <string name="search_phone_close">Close</string>
-    <string name="search_phone_revoke">Disable phone search and revoke links</string>
+    <string name="search_phone_revoke">Disable phone access and revoke links</string>
     <string name="search_phone_failure">Cannot connect. Check the home network and reopen the QR code.</string>
 </resources>

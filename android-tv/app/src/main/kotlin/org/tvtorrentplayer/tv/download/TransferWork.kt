@@ -24,6 +24,7 @@ internal data class TransferWork(
     val indexes: Set<Int>?,
     val deleting: Boolean,
     val download: DownloadId? = null,
+    val fromPhone: Boolean = false,
 ) {
     fun covers(index: Int) = indexes == null || index in indexes
     fun overlaps(other: TransferWork): Boolean {

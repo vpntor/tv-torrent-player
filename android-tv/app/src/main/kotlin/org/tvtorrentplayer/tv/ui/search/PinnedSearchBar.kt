@@ -8,6 +8,7 @@ import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.View
+import android.widget.RelativeLayout
 import androidx.leanback.widget.SearchBar
 import androidx.leanback.widget.SearchEditText
 import org.tvtorrentplayer.tv.R
@@ -19,7 +20,14 @@ class PinnedSearchBar(context: Context, attrs: AttributeSet?) : SearchBar(contex
 
     override fun onFinishInflate() {
         super.onFinishInflate()
+
+        findViewById<View>(androidx.leanback.R.id.lb_search_bar_speech_orb).visibility = GONE
         val field = findViewById<View>(androidx.leanback.R.id.lb_search_bar_items)
+        field.layoutParams = (field.layoutParams as RelativeLayout.LayoutParams).apply {
+            removeRule(RelativeLayout.END_OF)
+            marginStart = 0
+            width = RelativeLayout.LayoutParams.MATCH_PARENT
+        }
         field.setBackgroundResource(R.drawable.bg_search_field)
         editor = findViewById(androidx.leanback.R.id.lb_search_text_editor)
         editor.showSoftInputOnFocus = false

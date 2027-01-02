@@ -24,10 +24,13 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.tvtorrentplayer.tv.R
+import org.tvtorrentplayer.tv.TvApplication
+import org.tvtorrentplayer.tv.download.PhoneTorrentLink
 
 internal class PhoneSearch(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val enqueue: (PhoneTorrentLink) -> String?,
     private val submit: (String) -> Boolean,
 ) {
     private val prefs = context.getSharedPreferences("phone_search", Context.MODE_PRIVATE)
@@ -77,7 +80,19 @@ internal class PhoneSearch(
                     val url = withContext(Dispatchers.IO) {
                         val host = homeAddress() ?: error("No home network")
                         fun asset(name: String) = context.assets.open("phone/$name").use { it.readBytes() }
-                        val input = PhoneSearchServer(host, token, asset("search.html"), asset("search.js")) { query ->
+                        val input = PhoneSearchServer(
+                            host, token, asset("search.html"), asset("search.js"),
+                            download = { link ->
+                                withContext(Dispatchers.Main) {
+                                    if (!session.isActive) null else enqueue(link)?.also { dialog?.dismiss() }
+                                }
+                            },
+                            status = { ticket ->
+                                withContext(Dispatchers.Main) {
+                                    if (session.isActive) TvApplication.from(context).phoneDownloads.status(ticket) else null
+                                }
+                            },
+                        ) { query ->
                             withContext(Dispatchers.Main) {
                                 if (!session.isActive || !submit(query)) false else {
                                     dialog?.dismiss()

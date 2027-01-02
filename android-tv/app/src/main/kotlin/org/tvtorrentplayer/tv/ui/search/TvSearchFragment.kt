@@ -1,7 +1,10 @@
 package org.tvtorrentplayer.tv.ui.search
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.os.Bundle
+import android.speech.RecognizerIntent
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.LayoutInflater
@@ -12,6 +15,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.leanback.app.SearchSupportFragment
 import androidx.leanback.widget.ArrayObjectAdapter
 import androidx.leanback.widget.HeaderItem
@@ -19,7 +23,6 @@ import androidx.leanback.widget.ListRow
 import androidx.leanback.widget.ListRowPresenter
 import androidx.leanback.widget.Presenter
 import androidx.leanback.widget.SearchBar
-import androidx.leanback.widget.SearchOrbView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -45,6 +48,20 @@ import org.tvtorrentplayer.tv.ui.error.ErrorStateFragment
 import org.tvtorrentplayer.tv.ui.home.RecentHeading
 
 class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchResultProvider {
+
+    private val voiceRequest = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+
+    private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode != Activity.RESULT_OK || isHidden || view == null) return@registerForActivityResult
+        val title = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()?.trim().orEmpty()
+        if (title.isNotEmpty() && gateOpen) {
+            lastSubmittedQuery = title
+            applySearchQuery(title, true)
+        }
+    }
 
     private val clearanceLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -101,17 +118,22 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        phone = PhoneSearch(requireContext(), viewLifecycleOwner.lifecycleScope, ::submitFromPhone)
+        phone = PhoneSearch(
+            requireContext(), viewLifecycleOwner.lifecycleScope,
+            enqueue = { link -> if (acceptPhoneInput()) app.phoneDownloads.enqueue(link) else null },
+            submit = ::submitFromPhone,
+        )
+        view.findViewById<View>(R.id.search_qr_shortcut).setOnClickListener { phone?.show() }
+        view.findViewById<View>(R.id.search_voice).apply {
+            visibility = if (voiceRequest.resolveActivity(context.packageManager) != null) View.VISIBLE else View.GONE
+            setOnClickListener { launchVoiceSearch() }
+        }
         ensureKeyboard(view)
         view.viewTreeObserver.addOnGlobalFocusChangeListener(focusWatch)
         disarmSearchUntilEntered()
 
         title = getString(R.string.app_name)
         badgeDrawable = null
-        val accent = requireContext().getColor(R.color.tv_accent)
-        val accentDim = requireContext().getColor(R.color.tv_accent_dim)
-        val colors = SearchOrbView.Colors(accent, accentDim, accent)
-        setSearchAffordanceColors(colors)
         view?.setBackgroundColor(requireContext().getColor(R.color.tv_bg))
         setSearchResultProvider(this)
 
@@ -313,12 +335,26 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         return true
     }
 
-    override fun startRecognition() {
+    override fun startRecognition() = Unit
+
+    private fun launchVoiceSearch() {
         if (!gateOpen) {
             requestGate()
             return
         }
-        super.startRecognition()
+        try {
+            voiceLauncher.launch(voiceRequest)
+        } catch (_: ActivityNotFoundException) {
+            voiceUnavailable()
+        } catch (_: SecurityException) {
+            voiceUnavailable()
+        }
+    }
+
+    private fun voiceUnavailable() {
+        view?.findViewById<View>(R.id.search_qr_shortcut)?.requestFocus()
+        view?.findViewById<View>(R.id.search_voice)?.visibility = View.GONE
+        Toast.makeText(requireContext(), R.string.search_voice_unavailable, Toast.LENGTH_SHORT).show()
     }
 
     private suspend fun renderState(state: SearchUiState) {
@@ -850,6 +886,13 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
             setOnKeyListener { view, keyCode, event ->
                 if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
                 when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT -> {
+
+                        if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && (selectionStart != 0 || selectionEnd != 0)) {
+                            return@setOnKeyListener false
+                        }
+                        this@TvSearchFragment.view?.findViewById<View>(R.id.search_qr_shortcut)?.requestFocus() == true
+                    }
                     KeyEvent.KEYCODE_DPAD_DOWN -> {
                         if (event.repeatCount != 0) return@setOnKeyListener true
                         val first = keyboard?.findViewById<View>(R.id.search_suggestion_first)
@@ -938,7 +981,7 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         board.setSuggestions(SearchSuggestionRank.rank(query, viewModel.recentQueries.value))
     }
 
-    private fun submitFromPhone(query: String): Boolean {
+    private fun acceptPhoneInput(): Boolean {
         val main = activity as? MainActivity ?: return false
         if (!isResumed || !isVisible || !gateOpen || applyingQuery ||
             parentFragmentManager.findFragmentById(R.id.content_frame) !== this
@@ -950,7 +993,11 @@ class TvSearchFragment : SearchSupportFragment(), SearchSupportFragment.SearchRe
         }
         if (main.findViewById<View>(R.id.overlay_frame).isShown || errorTag != null) return false
         if (!main.isMainPaneOpen()) main.enterMainFromSidebar()
-        if (!main.isMainPaneOpen()) return false
+        return main.isMainPaneOpen()
+    }
+
+    private fun submitFromPhone(query: String): Boolean {
+        if (!acceptPhoneInput()) return false
         lastSubmittedQuery = query
         applySearchQuery(query, true)
         return true

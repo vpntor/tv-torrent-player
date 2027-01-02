@@ -227,10 +227,19 @@ class ReleaseDetailsModelTest {
     }
 
     @Test
+    fun shortVideoHasANonZeroSizeOnThePlayButton() {
+        val bytes = 3L * 1024 * 1024
+        val clip = member("Clip", "tvtp://download/test").copy(sizeBytes = bytes)
+        assertEquals(String.format(Locale.getDefault(), "%.1f MB", 3.0), ReleaseDetailsModel.playButtonDetail(clip))
+        assertEquals(ReleaseDetailsModel.sizeLabel(bytes), ReleaseDetailsModel.playButtonDetail(clip))
+    }
+
+    @Test
     fun sizeLabelUsesGigabytesOfTheReleasePlayStarts() {
         val eightGb = 8L * 1024 * 1024 * 1024
         val labeled = ReleaseDetailsModel.sizeLabel(member("Матрица", "https://rutracker.org/forum/viewtopic.php?t=1").copy(sizeBytes = eightGb))
         assertEquals(String.format(Locale.getDefault(), "%.2f GB", 8.0), labeled)
+        assertEquals(ReleaseDetailsModel.sizeLabel(eightGb), labeled)
         assertNull(ReleaseDetailsModel.sizeLabel(member("Матрица", "https://rutracker.org/forum/viewtopic.php?t=1")))
     }
 
